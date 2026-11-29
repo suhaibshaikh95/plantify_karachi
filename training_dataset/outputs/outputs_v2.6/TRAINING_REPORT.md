@@ -18,33 +18,33 @@
 
 | Model | Accuracy | Precision | Recall | F1-Score | ROC-AUC | Top-6 Overlap |
 |---|---|---|---|---|---|---|
-| **RandomForest** | 0.98828 | 0.96782 | 0.85886 | 0.91009 | 0.99765 | 0.91841 |
-| **XGBoost** | 0.99520 | 0.97233 | 0.95782 | 0.96502 | 0.99954 | 0.95429 |
+| **RandomForest** | 0.99191 | 0.96883 | 0.89071 | 0.92813 | 0.99837 | 0.78667 |
+| **XGBoost** | 0.99590 | 0.96952 | 0.96026 | 0.96487 | 0.99963 | 0.81016 |
 
 
 ### Ranking quality (v2.5)
-- Share of test rows with probability >= 0.999: **0.0026** (suitable rows only: 0.0080)
+- Share of test rows with probability >= 0.999: **0.0026** (suitable rows only: 0.0083)
 - Test scenarios where 6 or more plants have probability >= 0.999 (a tie the model cannot break): **0.0000**
-- Top-6 overlap of the backend ranking (purpose match, then model probability, one plant per genus) with the label on the 21 unseen test sites: **0.9781**
+- Top-6 overlap of the backend ranking (purpose match, then model probability, one plant per genus) with the label on the 21 unseen test sites: **0.9792**
 
 ## 4. Top Features (XGBoost feature importance)
 The top driving factors identified by tree feature importance:
-1. **ph_opt_max** (0.1150)
-2. **purpose_ornamental** (0.0787)
-3. **salt_tolerance** (0.0719)
-4. **purpose_match** (0.0486)
-5. **fertility_high** (0.0469)
-6. **temp_abs_max** (0.0399)
-7. **purpose_fruit** (0.0344)
-8. **guide_good** (0.0319)
-9. **site_space_large** (0.0273)
-10. **do_not_plant** (0.0241)
+1. **purpose_match** (0.2671)
+2. **purpose_ornamental** (0.0831)
+3. **ph_opt_max** (0.0691)
+4. **salt_tolerance** (0.0506)
+5. **site_purpose_ornamental** (0.0364)
+6. **site_purpose_fruit** (0.0308)
+7. **fertility_high** (0.0287)
+8. **purpose_fruit** (0.0221)
+9. **site_space_large** (0.0189)
+10. **guide_good** (0.0189)
 
 ## 5. Best Model and Why
 **XGBoost** is selected as the production model for the Plantify Karachi backend.
-- It achieved an F1-Score of **0.96502** on 21 unseen test sites.
-- Its top-6 overlap with the rule engine's ranking is 0.954. With the v2.5 `top6` target the label is a ranking (purpose match, uncapped score, one plant per genus), so the model learns which safe plants are best for each user; the v2.4 model, trained on `suitable`, reached only 0.506 because almost every eligible plant got probability ~1.0.
-- ROC-AUC (8 decimals): 0.99954050.
+- It achieved an F1-Score of **0.96487** on 21 unseen test sites.
+- Its top-6 overlap with the rule engine's ranking is 0.810. With the v2.5 `top6` target the label is a ranking (purpose match, uncapped score, one plant per genus), so the model learns which safe plants are best for each user; the v2.4 model, trained on `suitable`, reached only 0.506 because almost every eligible plant got probability ~1.0.
+- ROC-AUC (8 decimals): 0.99963256.
 
 ## 6. Limitations
 1. **Rule Engine Labels:** The labels originate from the expert planting guide rule engine. Therefore, the high accuracy demonstrates that the model faithfully learns to reproduce the guide's domain rules; it does not indicate field-tested biological survival.

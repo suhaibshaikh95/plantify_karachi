@@ -59,7 +59,7 @@ async function main() {
 
   const tops = new Map(); // scenario key (budget null) -> sorted top-6 names
   const counts = new Map();
-  const countsWithMore = new Map(); // top 6 + more_options
+  const countsWithMore = new Map(); // top 6 + more_options (all other matching plants with score >= 70)
   const overlapBySpace = { small: [0, 0], medium: [0, 0], large: [0, 0] };
   const everEligible = new Set();
   const purposeHits = Object.fromEntries(PURPOSES.map((p) => [p, { match: 0, total: 0, matchRich: 0, totalRich: 0 }]));
@@ -244,7 +244,7 @@ function writeMarkdown() {
     row('List changes when only **purpose** changes', (c) => pct(c.change_rate.purpose)),
     row('Plants never recommended (excl. 4 do-not-plant)', (c) => String(c.never_recommended.length)),
     row('… of which eligible at least once', (c) => String(c.never_recommended_but_eligible.length)),
-    row('Never in the top 6 **or** the 6 more options', (c) => (c.never_in_top6_or_more_options ? String(c.never_in_top6_or_more_options.length) : '-')),
+    row('Never in the top 6 **or** the "more plants" list', (c) => (c.never_in_top6_or_more_options ? String(c.never_in_top6_or_more_options.length) : '-')),
     row('Eligible plants recommended at least once', (c) => pct(c.share_of_eligible_plants_recommended)),
     row('Distinct top-6 lists', (c) => c.distinct_top6_lists.toLocaleString('en')),
     row('Fruit, non-saline, water ≥ 5: most common top 6', (c) => `${pct(c.fruit_nonsaline_water5.share)} of runs (${c.fruit_nonsaline_water5.distinct} different lists)`),
@@ -258,7 +258,7 @@ function writeMarkdown() {
       '',
       `**Never recommended (${c.never_recommended.length}):** ${list(c.never_recommended)}`,
       '',
-      ...(c.never_in_top6_or_more_options ? [`**Never in the top 6 or the 6 more options (${c.never_in_top6_or_more_options.length}):** ${list(c.never_in_top6_or_more_options)}`, ''] : []),
+      ...(c.never_in_top6_or_more_options ? [`**Never in the top 6 or the "more plants" list (${c.never_in_top6_or_more_options.length}):** ${list(c.never_in_top6_or_more_options)}`, ''] : []),
       `**Never eligible (no answer combination lets them pass the filters):** ${list(c.never_eligible)}`,
       '',
       `**Fruit, non-saline sites, water ≥ 5, most common top 6:** ${c.fruit_nonsaline_water5.list}`,

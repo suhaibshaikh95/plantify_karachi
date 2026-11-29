@@ -11,23 +11,23 @@ The first fix (purpose first, retrained model) is in `diversity_results_fix1.md`
 |---|---|---|
 | Ranking | purpose + XGBoost ranking (rule score tie-break) | purpose + XGBoost ranking (rule score tie-break) |
 | Runs (no budget / with a budget) | 112,320 / 0 | 112,320 / 224,640 |
-| Top 6 matching "shade" (when ≥ 6 matching plants are eligible) | 100.0% (100.0%) | 95.2% (99.5%) |
-| Top 6 matching "ornamental" (when ≥ 6 matching plants are eligible) | 73.7% (100.0%) | 72.7% (100.0%) |
-| Top 6 matching "fruit" (when ≥ 6 matching plants are eligible) | 84.4% (100.0%) | 69.4% (91.6%) |
-| Top 6 matching "carbon" (when ≥ 6 matching plants are eligible) | 57.0% (100.0%) | 31.3% (100.0%) |
-| Average overlap between two purposes | 2.34 of 6 | 2.77 of 6 |
-| … for pot/balcony / small yard / open land | - | 3.22 / 2.86 / 2.23 |
-| List changes when only **space** changes | 10.0% | 95.4% |
-| List changes when only **care** changes | 13.8% | 17.2% |
-| List changes when only **water** changes | 57.8% | 54.9% |
-| List changes when only **purpose** changes | 93.1% | 75.1% |
+| Top 6 matching "shade" (when ≥ 6 matching plants are eligible) | 100.0% (100.0%) | 100.0% (100.0%) |
+| Top 6 matching "ornamental" (when ≥ 6 matching plants are eligible) | 73.7% (100.0%) | 100.0% (100.0%) |
+| Top 6 matching "fruit" (when ≥ 6 matching plants are eligible) | 84.4% (100.0%) | 100.0% (100.0%) |
+| Top 6 matching "carbon" (when ≥ 6 matching plants are eligible) | 57.0% (100.0%) | 100.0% (100.0%) |
+| Average overlap between two purposes | 2.34 of 6 | 0.41 of 6 |
+| … for pot/balcony / small yard / open land | - | 0.33 / 0.28 / 0.61 |
+| List changes when only **space** changes | 10.0% | 84.0% |
+| List changes when only **care** changes | 13.8% | 8.4% |
+| List changes when only **water** changes | 57.8% | 39.4% |
+| List changes when only **purpose** changes | 93.1% | 99.6% |
 | Plants never recommended (excl. 4 do-not-plant) | 45 | 32 |
 | … of which eligible at least once | 45 | 32 |
-| Never in the top 6 **or** the 6 more options | - | 15 |
+| Never in the top 6 **or** the "more plants" list | - | 0 |
 | Eligible plants recommended at least once | 44.4% | 60.5% |
-| Distinct top-6 lists | 101 | 455 |
-| Fruit, non-saline, water ≥ 5: most common top 6 | 12.8% of runs (50 different lists) | 5.3% of runs (209 different lists) |
-| Ornamental, non-saline, water ≥ 5: most common top 6 | 37.3% of runs (27 different lists) | 7.3% of runs (125 different lists) |
+| Distinct top-6 lists | 101 | 224 |
+| Fruit, non-saline, water ≥ 5: most common top 6 | 12.8% of runs (50 different lists) | 3.2% of runs (254 different lists) |
+| Ornamental, non-saline, water ≥ 5: most common top 6 | 37.3% of runs (27 different lists) | 7.7% of runs (127 different lists) |
 | Plants too big for the space (medium/large tree for a pot, large tree for a yard) | 179238 | 0 |
 | Plants above the chosen budget | budget ignored | 0 |
 | Banned or (with children) poisonous plants | 0 | 0 |
@@ -48,22 +48,22 @@ The first fix (purpose first, retrained model) is in `diversity_results_fix1.md`
 
 **Never recommended (32):** male bamboo (Dendrocalamus strictus); Banyan / Barh (Ficus benghalensis); Moringa (Moringa oleifera); leucaena (Leucaena leucocephala); Bakain (Melia azedarach); Peltophorum pterocarpum (Peltophorum pterocarpum); Indian rubber tree (Ficus elastica); Jungle Jalebi (Pithecellobium dulce); Amaltas (Cassia fistula); she oak (Casuarina equisetifolia); Mango (Mangifera indica); kapok (Ceiba pentandra); hoop pine (Araucaria cunninghamii); bael (Aegle marmelos); flame-of-the-forest (Butea monosperma); Euphorbia tirucalli (Euphorbia tirucalli); gum arabic (Senegalia senegal); E.g. wild pistachio etc (Pistacia integerrima); White fig / Pilkhan (Ficus virens); Silk tree (Albizia julibrissin); Port Jackson fig (Ficus rubiginosa); Gular / Cluster fig (Ficus racemosa); False ashoka / Ashok (Polyalthia longifolia); Weeping fig (Ficus benjamina); Chinese fan palm (Livistona chinensis); Mock bodhi tree (Ficus rumphii); Indian cork tree / Akash neem (Millingtonia hortensis); Fernandoa / Marodphali (Fernandoa adenophylla); Dahipalas (Cordia macleodii); Ashoka (true) (Saraca asoca); Fiddle-leaf fig (Ficus lyrata); Willow oak (Quercus phellos)
 
-**Never in the top 6 or the 6 more options (15):** male bamboo (Dendrocalamus strictus); Bakain (Melia azedarach); Indian rubber tree (Ficus elastica); she oak (Casuarina equisetifolia); kapok (Ceiba pentandra); hoop pine (Araucaria cunninghamii); gum arabic (Senegalia senegal); E.g. wild pistachio etc (Pistacia integerrima); White fig / Pilkhan (Ficus virens); Port Jackson fig (Ficus rubiginosa); Gular / Cluster fig (Ficus racemosa); Weeping fig (Ficus benjamina); Fernandoa / Marodphali (Fernandoa adenophylla); Fiddle-leaf fig (Ficus lyrata); Willow oak (Quercus phellos)
+**Never in the top 6 or the "more plants" list (0):** none
 
 **Never eligible (no answer combination lets them pass the filters):** none
 
-**Fruit, non-saline sites, water ≥ 5, most common top 6:** Salvadora oleoides, Ziziphus nummularia, Punica granatum, Psidium guajava, Capparis decidua, Morus nigra
+**Fruit, non-saline sites, water ≥ 5, most common top 6:** Salvadora oleoides, Cordia myxa, Manilkara zapota, Punica granatum, Psidium guajava, Ziziphus nummularia
 
-**Ornamental, same conditions:** Tecomella undulata, Erythrina suberosa, Parkinsonia aculeata, Tabebuia heterophylla, Thespesia populnea, Cordia sebestena
+**Ornamental, same conditions:** Tecomella undulata, Erythrina suberosa, Parkinsonia aculeata, Tabebuia heterophylla, Nerium oleander, Thespesia populnea
 
-**10 most frequent plants:** Gondi / Cordia sinensis (Cordia gharaf) 72.2%; Wild almond / Pilu / Bada Pilu (Salvadora oleoides) 70.6%; Pink trumpet tree (Tabebuia heterophylla) 38.6%; Portia Tree / Sea Hibiscus (Thespesia populnea) 28.4%; common oleander (Nerium oleander) 26.0%; tooth brush tree (Salvadora persica) 25.3%; Frash (Tamarix aphylla) 24.8%; Rohida / Desert teak (Tecomella undulata) 24.3%; date palm (Phoenix dactylifera) 23.4%; Mexican fan palm (Washingtonia robusta) 17.6%
+**10 most frequent plants:** Wild almond / Pilu / Bada Pilu (Salvadora oleoides) 44.0%; Gondi / Cordia sinensis (Cordia gharaf) 25.0%; Rohida / Desert teak (Tecomella undulata) 22.3%; Portia Tree / Sea Hibiscus (Thespesia populnea) 20.1%; Pink trumpet tree (Tabebuia heterophylla) 19.8%; Corky coral tree (Erythrina suberosa) 16.7%; date palm (Phoenix dactylifera) 16.2%; Tamarind (Tamarindus indica) 15.2%; Jelly Bean Tree (Parkinsonia aculeata) 14.9%; Jhar beri (shrub) (Ziziphus nummularia) 14.7%
 
 ## Acceptance (after)
 
 - PASS: no medium/large tree for space = small, no large tree for space = medium (0)
 - FAIL: fewer than 25 plants never recommended, excluding the 4 do-not-plant species (32)
-- PASS: changing space alone changes the list in ≥ 50% of cases (95.4%)
+- PASS: changing space alone changes the list in ≥ 50% of cases (84.0%)
 - PASS: purpose match ≥ 80% for every purpose when ≥ 6 matching plants are eligible
-- FAIL: average overlap between purposes ≤ 2 (2.77)
+- PASS: average overlap between purposes ≤ 2 (0.41)
 - PASS: no banned or poisonous plant recommended
 - PASS: no plant above the chosen budget (0 in 224,640 runs)

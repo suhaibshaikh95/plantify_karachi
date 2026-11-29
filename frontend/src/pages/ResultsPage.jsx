@@ -164,7 +164,11 @@ export default function ResultsPage() {
                   <p className={styles.filterNote}>Few plants fit this budget here. Try a higher budget to see more options.</p>
                 )}
                 {result.few_purpose_matches && (
-                  <p className={styles.filterNote}>Few plants match your purpose here; the last ones are the next best.</p>
+                  <p className={styles.filterNote}>
+                    {result.purpose_match_count === null
+                      ? 'Few plants suit this purpose at your site.'
+                      : `Only ${plural(result.purpose_match_count, 'plant')} ${result.purpose_match_count === 1 ? 'suits' : 'suit'} this purpose at your site.`}
+                  </p>
                 )}
                 {filters.length > 0 && (
                   <p className={styles.filterNote} aria-live="polite">
@@ -180,12 +184,16 @@ export default function ResultsPage() {
                 </div>
                 {moreOptions.length > 0 && (
                   <div className={styles.moreRow}>
-                    <Button variant="secondary" icon={showMore ? 'chevronDown' : 'arrowRight'} aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>
-                      {showMore ? 'Show fewer options' : `Show ${moreOptions.length} more options`}
+                    <Button variant="secondary" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>
+                      {showMore ? 'Show fewer plants' : `+ ${moreOptions.length} more ${moreOptions.length === 1 ? 'plant' : 'plants'} that can grow here`}
                     </Button>
                   </div>
                 )}
               </>
+            ) : result.few_purpose_matches && result.purpose_match_count === 0 ? (
+              <Notice tone="warning" title="No plants suit this purpose at your site">
+                Plants for other purposes can still grow here. Choose another purpose, or edit your other answers.
+              </Notice>
             ) : (
               <Notice tone="warning" title="None of the plants passed every safety and survival check">
                 More watering days or a larger space usually helps. Edit your answers and try again.

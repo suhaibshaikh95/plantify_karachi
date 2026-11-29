@@ -9,17 +9,15 @@ const { mlPredictor } = require('../src/services/mlPredictor');
 const { rankEligible, recommendPlants, evaluatePlant, genusOf } = require('../src/services/hybridEngine');
 const { priceBands } = require('../src/services/priceBands');
 
-const item = (name, raw, prob, pm = true) => ({ plant: { scientific_name: name }, raw_score: raw, prob, purpose_match: pm });
+const item = (name, raw, prob, pm = true, score = Math.min(100, raw)) => ({ plant: { scientific_name: name }, score, raw_score: raw, prob, purpose_match: pm });
 const names = (list) => list.map((x) => x.plant.scientific_name);
 const topOf = (items, opts) => rankEligible(items, opts).top;
 
-test('purpose match first, then raw score; capped ties are broken by raw score, not list order', () => {
-  const ranked = topOf([
-    item('Aaa one', 112, null, false),
-    item('Bbb two', 101),
-    item('Ccc three', 108),
-  ]);
-  assert.deepEqual(names(ranked), ['Ccc three', 'Bbb two', 'Aaa one']);
+test('raw score orders plants (capped ties broken by raw score); plants that miss the purpose are never shown', () => {
+  const ranked = rankEligible([item('Aaa one', 112, null, false), item('Bbb two', 101), item('Ccc three', 108)]);
+  assert.deepEqual(names(ranked.top), ['Ccc three', 'Bbb two']); // no padding with the non-matching plant
+  assert.deepEqual(names(ranked.more), []);
+  assert.equal(ranked.matchingCount, 2);
 });
 
 test('equal scores: model probability, then scientific name (never list position)', () => {
@@ -29,24 +27,24 @@ test('equal scores: model probability, then scientific name (never list position
 
 test('model-first mode: probability outranks raw score, but purpose match still comes first', () => {
   const ranked = topOf([item('Aaa a', 120, 0.2), item('Bbb b', 90, 0.8), item('Ccc c', 130, 0.99, false)], { modelRanks: true });
-  assert.deepEqual(names(ranked), ['Bbb b', 'Aaa a', 'Ccc c']);
+  assert.deepEqual(names(ranked), ['Bbb b', 'Aaa a']);
 });
 
-test('at most one plant per genus in the top 6; the next 6 come back as more options', () => {
+test('at most one plant per genus in the top 6; every other matching plant with score >= 70 is a more option', () => {
   const list = [
     'Salvadora oleoides', 'Salvadora persica', 'Cordia myxa', 'Cordia gharaf', 'Ziziphus mauritiana', 'Ziziphus jujuba',
     'Azadirachta indica', 'Syzygium cumini', 'Tamarindus indica', 'Cassia fistula', 'Albizia lebbeck', 'Moringa oleifera', 'Psidium guajava',
   ].map((n, i) => item(n, 130 - i));
+  list.push(item('Low score', 75, null, true, 65), item('Other purpose', 140, null, false));
   const { top, more } = rankEligible(list);
   assert.equal(top.length, 6);
   assert.equal(new Set(top.map((x) => genusOf(x.plant))).size, 6);
   assert.deepEqual(names(top), ['Salvadora oleoides', 'Cordia myxa', 'Ziziphus mauritiana', 'Azadirachta indica', 'Syzygium cumini', 'Tamarindus indica']);
-  assert.equal(more.length, 6);
-  assert.ok(names(more).every((n) => !names(top).includes(n)));
-  assert.equal(new Set(more.map((x) => genusOf(x.plant))).size, 6);
+  // all 7 remaining matching plants (same genus allowed), in ranking order; not the score-65 or off-purpose plant
+  assert.deepEqual(names(more), ['Salvadora persica', 'Cordia gharaf', 'Ziziphus jujuba', 'Cassia fistula', 'Albizia lebbeck', 'Moringa oleifera', 'Psidium guajava']);
 });
 
-test('not enough genera: same-genus plants fill the top 6 first, then more options', () => {
+test('not enough genera: same-genus matching plants fill the top 6, the rest are more options', () => {
   const list = ['Ficus a', 'Ficus b', 'Ficus c', 'Ficus d', 'Ficus e', 'Ficus f', 'Ficus g', 'Neem x'].map((n, i) => item(n, 100 - i));
   const { top, more } = rankEligible(list);
   assert.deepEqual(names(top), ['Ficus a', 'Ficus b', 'Ficus c', 'Ficus d', 'Ficus e', 'Neem x']);
@@ -80,7 +78,7 @@ test('safety: no banned plant, and no poisonous plant when children or animals u
   });
 });
 
-test('response: ranking_method, raw_score >= score, purpose_match, and the fill note when few plants match', async () => {
+test('response: ranking_method, raw_score >= score, only matching plants, purpose_match_count when few match', async () => {
   await withRulesOnly(async () => {
     const base = { site_id: store.sites[0].site_id, water_days: 3, space: 'medium', care: 'rarely', children_or_animals: 0 };
     const fruit = await recommendPlants({ ...base, site_salinity: 0, purpose: 'fruit' });
@@ -92,12 +90,20 @@ test('response: ranking_method, raw_score >= score, purpose_match, and the fill 
       assert.equal(r.purpose_match, true);
       assert.equal(Number(store.plantsBySciName.get(r.scientific_name).purpose_fruit), 1);
     }
-    // Very salty site + a purpose few salt-tolerant plants serve: the list is filled and flagged.
-    const salty = await recommendPlants({ ...base, site_salinity: 2, purpose: 'ornamental' });
-    if (salty.recommendations.some((r) => !r.purpose_match)) {
-      assert.equal(salty.few_purpose_matches, true);
-      const firstMiss = salty.recommendations.findIndex((r) => !r.purpose_match);
-      assert.ok(salty.recommendations.slice(firstMiss).every((r) => !r.purpose_match), 'matching plants come first');
+    for (const r of fruit.more_options) {
+      assert.equal(r.purpose_match, true);
+      assert.ok(r.score >= 70);
+    }
+    // matching plants = top 6 + more options + matching plants below score 70
+    assert.ok(fruit.purpose_match_count >= 6 + fruit.more_options.length);
+    assert.equal(fruit.few_purpose_matches, false);
+    // Very salty site + a purpose few salt-tolerant plants serve: no padding, flagged with the count.
+    for (const purpose of ['ornamental', 'carbon', 'fruit']) {
+      const salty = await recommendPlants({ ...base, site_salinity: 2, space: 'small', purpose });
+      assert.ok(salty.recommendations.every((r) => r.purpose_match));
+      assert.ok(salty.more_options.every((r) => r.purpose_match));
+      assert.equal(salty.few_purpose_matches, salty.purpose_match_count < 6);
+      if (salty.purpose_match_count < 6) assert.equal(salty.recommendations.length, salty.purpose_match_count);
     }
     const purposes = await Promise.all(['shade', 'fruit', 'ornamental', 'carbon'].map((purpose) => recommendPlants({ ...base, site_salinity: 0, purpose })));
     const sets = purposes.map((r) => new Set(r.recommendations.map((x) => x.scientific_name)));

@@ -183,6 +183,7 @@ export function toResultsView(res) {
     site: siteView(res),
     ranked_by: rankedBy(res),
     few_purpose_matches: Boolean(res.few_purpose_matches),
+    purpose_match_count: typeof res.purpose_match_count === 'number' ? res.purpose_match_count : null,
     few_budget_matches: Boolean(res.few_budget_matches),
     recommendations: (res.recommendations || []).map((p) => plantView(p, res.source)),
     more_options: (res.more_options || []).map((p) => plantView(p, res.source)),

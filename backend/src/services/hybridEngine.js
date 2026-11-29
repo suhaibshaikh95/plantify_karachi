@@ -30,8 +30,9 @@ const PH_MARGIN = 1.0;
 const T_MARGIN = 3.0;
 const UNKNOWN = 0.7;
 
-const TOP_N = 6; // recommendations, then TOP_N more as more_options
-// Variety: at most one plant per genus (e.g. not both Salvadora species) in the top 6 and in more_options.
+const TOP_N = 6; // recommendations
+const MORE_MIN_SCORE = 70; // more_options: other matching plants with at least this rule score (the "suitable" bar)
+// Variety: at most one plant per genus (e.g. not both Salvadora species) in the top 6.
 const genusOf = (plant) => String(plant.scientific_name).split(' ')[0];
 
 const isNA = (v) => v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v)) || v === '';
@@ -217,13 +218,13 @@ function purposeMatch(plant, purpose) {
 }
 
 /**
- * Orders eligible plants and picks the top 6 plus the next 6 (Stage 2). Never uses list position.
+ * Orders eligible plants and picks the top 6 plus more_options (Stage 2). Never uses list position.
  *   modelRanks = true  (model trained on the top-6 label): purpose match, model probability, raw score, name
  *   modelRanks = false (older model, or model offline):    purpose match, raw score, model probability, name
- * At most one plant per genus in the top 6, then in the next 6; only if there are not enough genera
- * do the best skipped plants fill the list (in ranking order). If fewer than 6 plants match the purpose, the best
- * others fill the list with purpose_match = false.
- * Items: { plant, raw_score, prob (number or null), purpose_match }. Returns { top, more }.
+ * Only plants that serve the purpose are returned. Top 6: at most one plant per genus; only if there are
+ * not enough genera do the best skipped matching plants fill it. If fewer than 6 plants match, the top
+ * is shorter (no padding). more: all other matching plants with score >= 70, in the same order.
+ * Items: { plant, score, raw_score, prob (number or null), purpose_match }. Returns { top, more, matchingCount }.
  */
 function rankEligible(items, { modelRanks = false } = {}) {
   const p = (x) => (typeof x.prob === 'number' ? x.prob : -1);
@@ -239,27 +240,24 @@ function rankEligible(items, { modelRanks = false } = {}) {
     }
     return byName(a, b);
   });
-  const pick = (list) => {
-    const seen = new Set();
-    const picked = [];
-    const skipped = [];
-    for (const item of list) {
-      if (picked.length === TOP_N || seen.has(genusOf(item.plant))) skipped.push(item);
-      else {
-        seen.add(genusOf(item.plant));
-        picked.push(item);
-      }
+  // Only plants that serve the purpose are shown: the top 6 is never padded with other plants.
+  const matching = sorted.filter((x) => x.purpose_match);
+  const seen = new Set();
+  const picked = [];
+  const skipped = [];
+  for (const item of matching) {
+    if (picked.length === TOP_N || seen.has(genusOf(item.plant))) skipped.push(item);
+    else {
+      seen.add(genusOf(item.plant));
+      picked.push(item);
     }
-    return { picked, skipped };
-  };
-  const order = (list) => list.sort((a, b) => sorted.indexOf(a) - sorted.indexOf(b));
-  const first = pick(sorted);
-  // Too few genera for 6 different ones: fill the top 6 with the best skipped plants.
-  const top = order([...first.picked, ...first.skipped.slice(0, TOP_N - first.picked.length)]);
-  const rest = first.skipped.slice(TOP_N - first.picked.length);
-  const second = pick(rest);
-  const more = order([...second.picked, ...second.skipped.slice(0, TOP_N - second.picked.length)]);
-  return { top, more };
+  }
+  // Too few genera for 6 different ones: fill the top 6 with the best skipped matching plants.
+  const top = [...picked, ...skipped.slice(0, TOP_N - picked.length)].sort((a, b) => sorted.indexOf(a) - sorted.indexOf(b));
+  const inTop = new Set(top);
+  // more: every other matching plant with a rule score of at least 70, in the same order.
+  const more = matching.filter((x) => !inTop.has(x) && x.score >= MORE_MIN_SCORE);
+  return { top, more, matchingCount: matching.length };
 }
 
 /**
@@ -373,7 +371,9 @@ async function recommendPlants(reqBody) {
     site_salinity: siteSalinity,
     ranking_method: rankingMethod,
     // true when fewer than 6 eligible plants serve the chosen purpose; those plants have purpose_match: false
-    few_purpose_matches: top.some((r) => !r.purpose_match),
+    // Number of eligible plants that serve the chosen purpose; fewer than 6 -> few_purpose_matches.
+    purpose_match_count: ranked.matchingCount,
+    few_purpose_matches: userFeatures.purpose !== 'any' && ranked.matchingCount < TOP_N,
     // true when the budget filter is on and fewer than 6 plants are left
     few_budget_matches: budgetActive && eligible.length < TOP_N,
     budget: budgetActive ? budget : null,

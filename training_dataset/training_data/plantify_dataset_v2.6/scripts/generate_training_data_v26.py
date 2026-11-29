@@ -7,8 +7,9 @@ v2.6 changes (on top of v2.5):
     small trees; medium = small yard allows up to medium trees; large allows all).
   - sub['space'] = 1.0 if min_space equals the user's space, 0.8 if the plant is smaller than the space allows.
   - Bonuses reduced to tie-breakers: native +2, guide good +2, proven in Karachi +1 (were 5 / 5 / 3).
-  - top6 label: purpose match first, then raw_score (no 100 cap), then scientific_name; at most one plant
-    per genus (if there are not enough genera, the best skipped plants fill the 6). The v2.5 palm rule is gone.
+  - top6 label: only plants that serve the purpose (no padding when fewer than 6 match), ordered by raw_score
+    (no 100 cap), then scientific_name; at most one plant per genus (if there are not enough genera, the best
+    skipped matching plants fill the 6). The v2.5 palm rule is gone.
   - New plant features for the model: typical_height_m and min_space_rank (0 / 1 / 2).
 Budget is NOT used here: it is only a filter in the app.
 
@@ -169,13 +170,13 @@ for s in scen.itertuples(index=False):
             **{'sub_' + k: round(v, 2) for k, v in sub.items()},
         })
 pairs = pd.DataFrame(out)
-# top6 label: purpose match, uncapped raw_score, scientific_name; one plant per genus (filled with the best
-# skipped plants only when there are not enough genera); removed plants never.
+# top6 label: matching plants only (never padded), uncapped raw_score, scientific_name; one plant per genus
+# (filled with the best skipped matching plants only when there are not enough genera); removed plants never.
 pairs = pairs.sort_values(['scenario_id', 'removed', 'purpose_match', 'raw_score', 'scientific_name'],
                           ascending=[True, True, False, False, True], kind='mergesort')
 top6 = []
 for _, g in pairs.groupby('scenario_id', sort=False):
-    ok = g[g.removed == 0]
+    ok = g[(g.removed == 0) & (g.purpose_match == 1)]
     picked, skipped, genera = [], [], set()
     for idx, gen in zip(ok.index, ok.genus):
         if len(picked) < TOP_N and gen not in genera:

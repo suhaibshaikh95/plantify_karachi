@@ -9,45 +9,29 @@
     "model": 112320
   },
   "purpose_match": {
-    "shade": 0.9521072796934866,
-    "ornamental": 0.726790450928382,
-    "fruit": 0.6944444444444444,
-    "carbon": 0.31262894193928675
-  },
-  "purpose_match_when_6_eligible": {
-    "shade": 0.9953703703703703,
+    "shade": 1,
     "ornamental": 1,
-    "fruit": 0.9155906264945003,
+    "fruit": 1,
     "carbon": 1
   },
-  "avg_overlap_between_purposes": 2.76809710351377,
-  "avg_overlap_by_space": {
-    "small": 3.2174323361823363,
-    "medium": 2.86116452991453,
-    "large": 2.2256944444444446
+  "purpose_match_when_6_eligible": {
+    "shade": 1,
+    "ornamental": 1,
+    "fruit": 1,
+    "carbon": 1
   },
-  "never_in_top6_or_more_options": [
-    "male bamboo (Dendrocalamus strictus)",
-    "Bakain (Melia azedarach)",
-    "Indian rubber tree (Ficus elastica)",
-    "she oak (Casuarina equisetifolia)",
-    "kapok (Ceiba pentandra)",
-    "hoop pine (Araucaria cunninghamii)",
-    "gum arabic (Senegalia senegal)",
-    "E.g. wild pistachio etc (Pistacia integerrima)",
-    "White fig / Pilkhan (Ficus virens)",
-    "Port Jackson fig (Ficus rubiginosa)",
-    "Gular / Cluster fig (Ficus racemosa)",
-    "Weeping fig (Ficus benjamina)",
-    "Fernandoa / Marodphali (Fernandoa adenophylla)",
-    "Fiddle-leaf fig (Ficus lyrata)",
-    "Willow oak (Quercus phellos)"
-  ],
+  "avg_overlap_between_purposes": 0.40699192782526117,
+  "avg_overlap_by_space": {
+    "small": 0.3317663817663818,
+    "medium": 0.2758547008547009,
+    "large": 0.6133547008547009
+  },
+  "never_in_top6_or_more_options": [],
   "change_rate": {
-    "water": 0.5487891737891738,
-    "space": 0.9541399572649573,
-    "care": 0.1720352564102564,
-    "purpose": 0.7513770180436847
+    "water": 0.3944622507122507,
+    "space": 0.8398593304843305,
+    "care": 0.08449074074074074,
+    "purpose": 0.9962962962962963
   },
   "never_recommended": [
     "male bamboo (Dendrocalamus strictus)",
@@ -119,64 +103,64 @@
   ],
   "never_eligible": [],
   "share_of_eligible_plants_recommended": 0.6049382716049383,
-  "distinct_top6_lists": 455,
+  "distinct_top6_lists": 224,
   "top10": [
     {
-      "plant": "Gondi / Cordia sinensis (Cordia gharaf)",
-      "share": 0.7224537037037037
-    },
-    {
       "plant": "Wild almond / Pilu / Bada Pilu (Salvadora oleoides)",
-      "share": 0.7059116809116809
+      "share": 0.44020655270655273
     },
     {
-      "plant": "Pink trumpet tree (Tabebuia heterophylla)",
-      "share": 0.38612001424501424
-    },
-    {
-      "plant": "Portia Tree / Sea Hibiscus (Thespesia populnea)",
-      "share": 0.28427706552706555
-    },
-    {
-      "plant": "common oleander (Nerium oleander)",
-      "share": 0.25951745014245015
-    },
-    {
-      "plant": "tooth brush tree (Salvadora persica)",
-      "share": 0.25271545584045585
-    },
-    {
-      "plant": "Frash (Tamarix aphylla)",
-      "share": 0.2481125356125356
+      "plant": "Gondi / Cordia sinensis (Cordia gharaf)",
+      "share": 0.25
     },
     {
       "plant": "Rohida / Desert teak (Tecomella undulata)",
-      "share": 0.24265491452991453
+      "share": 0.2230858262108262
+    },
+    {
+      "plant": "Portia Tree / Sea Hibiscus (Thespesia populnea)",
+      "share": 0.2013354700854701
+    },
+    {
+      "plant": "Pink trumpet tree (Tabebuia heterophylla)",
+      "share": 0.19849537037037038
+    },
+    {
+      "plant": "Corky coral tree (Erythrina suberosa)",
+      "share": 0.16666666666666666
     },
     {
       "plant": "date palm (Phoenix dactylifera)",
-      "share": 0.23409009971509973
+      "share": 0.16193910256410257
     },
     {
-      "plant": "Mexican fan palm (Washingtonia robusta)",
-      "share": 0.17586360398860398
+      "plant": "Tamarind (Tamarindus indica)",
+      "share": 0.15153133903133903
+    },
+    {
+      "plant": "Jelly Bean Tree (Parkinsonia aculeata)",
+      "share": 0.14875356125356126
+    },
+    {
+      "plant": "Jhar beri (shrub) (Ziziphus nummularia)",
+      "share": 0.14724893162393163
     }
   ],
   "fruit_nonsaline_water5": {
-    "list": "Salvadora oleoides, Ziziphus nummularia, Punica granatum, Psidium guajava, Capparis decidua, Morus nigra",
-    "share": 0.05291005291005291,
-    "distinct": 209,
+    "list": "Salvadora oleoides, Cordia myxa, Manilkara zapota, Punica granatum, Psidium guajava, Ziziphus nummularia",
+    "share": 0.031746031746031744,
+    "distinct": 254,
     "runs": 1512
   },
   "ornamental_nonsaline_water5": {
-    "list": "Tecomella undulata, Erythrina suberosa, Parkinsonia aculeata, Tabebuia heterophylla, Thespesia populnea, Cordia sebestena",
-    "share": 0.07341269841269842,
-    "distinct": 125,
+    "list": "Tecomella undulata, Erythrina suberosa, Parkinsonia aculeata, Tabebuia heterophylla, Nerium oleander, Thespesia populnea",
+    "share": 0.07738095238095238,
+    "distinct": 127,
     "runs": 1512
   },
   "size_mismatches": 0,
   "over_budget": 0,
   "few_budget_matches_share": 0.17777777777777778,
   "unsafe_recommendations": 0,
-  "seconds": 430
+  "seconds": 408
 }

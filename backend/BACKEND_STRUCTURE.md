@@ -166,11 +166,14 @@ medium = small yard up to medium trees, large = any). Reason: `space: grows to a
 pot/balcony`, code `size`. Then the optional **budget** filter (`priceBands.js`, code `budget`). Stage 2
 orders the rest (`rankEligible` in `hybridEngine.js`) and never uses the plant's position in `plants.json`:
 
-1. plants that serve the chosen purpose first (`purpose_match`; purpose "any" matches every plant);
+1. only plants that serve the chosen purpose (`purpose_match`; purpose "any" matches every plant). The top 6
+   is never padded with other plants: if only N plants match, it has N (`purpose_match_count`,
+   `few_purpose_matches`; the app says "Only N plants suit this purpose at your site");
 2. the XGBoost probability (the model is trained on the `top6` label, `schema.json` target `top6`);
 3. the uncapped `raw_score` (weighted sub-scores + bonuses), then the scientific name;
 4. at most one plant per genus in the top 6 (e.g. not both Salvadora species); only if there are not
-   enough genera do the best skipped plants fill the 6. The next 6, chosen the same way, are `more_options`.
+   enough genera do the best skipped matching plants fill the 6. `more_options` = ALL other matching plants
+   with a rule score of at least 70, in the same order (the app's "+ N more plants that can grow here").
 
 Rule score (v2.6): `sub.space` is 1.0 when the plant's `min_space` equals the user's space and 0.8 when
 the plant is smaller than the space allows. Bonuses are tie-breakers: native +2, guide good +2, proven in
@@ -178,9 +181,8 @@ Karachi +1 (they were +5/+5/+3 and decided the order among good plants).
 
 Without the model (offline) or with an older model trained on `suitable`, the order is purpose match,
 `raw_score`, then probability. `ranking_method` says which: `purpose + XGBoost ranking (rule score
-tie-break)`, `rules+purpose (model tie-break)` or `rules+purpose (model offline)`. If fewer than 6
-eligible plants serve the purpose, the best others fill the list with `purpose_match: false`, and
-`few_purpose_matches` is `true`. If a budget leaves fewer than 6 plants, `few_budget_matches` is `true`.
+tie-break)`, `rules+purpose (model tie-break)` or `rules+purpose (model offline)`. If a budget leaves fewer than 6 plants,
+`few_budget_matches` is `true`.
 
 **Budget** (`budget`: `under_500` keeps price band low, `500_2000` low + medium, `any`/null no filter) is a
 filter only: it is never a model feature and is not in the training data. Each plant in the response has
@@ -190,12 +192,12 @@ the CSV the budget filter is skipped.
 `npm run check:diversity` runs 112,320 recommendations (104 sites x water 1/2/3/5/7 x space x care x
 4 purposes x children x salt signs none/crust/three) without a budget and again for each budget, and
 writes `tests/diversity_results.md` (before vs after; the first fix is in `diversity_results_fix1.md`).
-After v2.6: changing only the space changes the list in 95% of cases (was 10%), 0 plants too big for the
-space, 0 above the budget, 0 banned or poisonous, purpose match ≥ 91.6% when 6 matching plants are
-eligible. Two targets are not met, for reasons in the rules rather than bugs: 32 of the 81 allowed plants
-never reach the top 6 (15 counting the 6 more options; 9 of the 32 are Ficus species, of which at most one
-can be shown), and the average overlap between purposes is 2.77 of 6 (3.2 in a pot, 2.2 on open land,
-because the size filter leaves fewer plants for small spaces).
+After v2.6: changing only the space changes the list in 84% of cases (was 10%), purpose match 100%,
+average overlap between two purposes 0.41 of 6 (was 2.34), 0 plants too big for the space, 0 above the
+budget, 0 banned or poisonous, and every one of the 81 allowed plants appears in the top 6 or the "more
+plants" list at least once. One target is not met, for a reason in the rules rather than a bug: 32 of the
+81 allowed plants never reach the top 6 (target < 25); 9 of them are Ficus species, of which at most one
+can be in a top 6, and most others are shade trees in the largest, most crowded group.
 
 The model is retrained with `python train.py` from the repository root (dataset
 `training_dataset/training_data/plantify_dataset_v2.6`, whose `scripts/generate_training_data_v26.py`

@@ -4,10 +4,10 @@
 - Problem found (29 Nov 2026, 112,320 backend runs): 45 of 81 allowed plants never reached the top 6, space barely changed the list (10%), and pots got large trees. The bonuses (+5/+5/+3) decided the order among good plants, and plants had no size data.
 - `reference/plant_size_classes.csv` (typical height, size class, min_space) is merged into the plants. New Step 1 filter: removed if min_space is bigger than the user's space. `sub_space` = 1.0 if min_space equals the space, 0.8 if the plant is smaller than the space allows.
 - Bonuses: native +2, guide good +2, proven in Karachi +1.
-- `top6`: purpose match, raw_score, scientific_name; at most one plant per genus (filled from skipped plants only if there are not enough genera). The v2.5 "max 2 palms" rule is removed.
+- `top6`: only plants that serve the purpose (never padded: a scenario can have fewer than 6), ordered by raw_score, scientific_name; at most one plant per genus (filled from skipped matching plants only if there are not enough genera). The v2.5 "max 2 palms" rule is removed.
 - New model features: `typical_height_m`, `min_space_rank` (68 columns). Budget is not used.
 - Checked against the backend: 20,000 sampled rows give the same removals and raw scores as hybridEngine.js.
-- Results on 21 unseen test sites: XGBoost accuracy 0.9952, F1 0.965, ROC-AUC 0.9995; Random Forest accuracy 0.9883, F1 0.910, ROC-AUC 0.998.
+- Results on 21 unseen test sites: XGBoost accuracy 0.9959, F1 0.965, ROC-AUC 0.9996; Random Forest accuracy 0.9919, F1 0.928, ROC-AUC 0.9984.
 - Regenerate: `python scripts/generate_training_data_v26.py reference <tmp>`, copy `reference/plants_master.csv`, `reference/sites_karachi_v2.csv` and `reference/plant_size_classes.csv` into `<tmp>`, then `python scripts/make_clean_dataset_v26.py <tmp> .`; train with `python train.py` from the repository root.
 
 

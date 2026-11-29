@@ -252,7 +252,8 @@ def main():
             t = test_df.assign(genus=test_df["scientific_name"].str.split(" ").str[0]).sort_values(
                 ["scenario_id", "purpose_match", "prob", "raw_score", "scientific_name"],
                 ascending=[True, False, False, False, True], kind="mergesort")
-            t = t[t.raw_score > 0]  # only plants that pass the hard filters (removed rows have raw_score 0)
+            # only plants that pass the hard filters (removed rows have raw_score 0) and serve the purpose
+            t = t[(t.raw_score > 0) & (t.purpose_match == 1)]
             genus_rule = schema.get("top6_rule", "genus") == "genus" or "min_space_rank" in t
             hits = []
             for _, g in t.groupby("scenario_id", sort=False):

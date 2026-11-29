@@ -73,6 +73,7 @@ Response fields the app reads:
   "distance_km": 2.2,
   "site_salinity": 1,
   "ranking_method": "purpose + XGBoost ranking (rule score tie-break)",
+  "purpose_match_count": 14,
   "few_purpose_matches": false,
   "few_budget_matches": false,
   "budget": null,
@@ -100,7 +101,7 @@ Response fields the app reads:
       }
     }
   ],
-  "more_options": [ "… the next 6 plants, same fields …" ],
+  "more_options": [ "… every other plant that serves the purpose and scores 70 or more, same fields …" ],
   "excluded": [
     { "scientific_name": "Conocarpus erectus", "common_name": "Buttonwood", "code": "do_not_plant", "reason": "…" },
     { "scientific_name": "Mangifera indica", "common_name": "Mango", "code": "size", "reason": "space: grows to about 20 m, too big for a pot/balcony" },
@@ -115,12 +116,12 @@ How the app displays them (`recommendationMapper.js`):
 |---|---|
 | `probability` | Score ring (× 100); "Model: 98.0% likely to be one of the best plants for your answers" when `source` is `model` (the model predicts membership of the top 6) |
 | `score` | "Rule score 100/100" (capped for display; `raw_score` is the uncapped score used for ranking, not shown) |
-| `purpose_match` | `false` only when fewer than 6 plants serving the chosen purpose are eligible: the card gets an "Other purpose" tag and a note |
+| `purpose_match` | Always `true` now (only matching plants are returned); older responses with `false` get an "Other purpose" tag |
 | `typical_sapling_price_pkr` | "Usually Rs 200–500 for a sapling" + "Indicative Karachi/online nursery price, Nov 2026" in the card's buy section |
-| `more_options` | "Show 6 more options" button under the list (same card) |
+| `more_options` | "+ N more plants that can grow here" button under the list (same card); "Show fewer plants" closes it |
 | `few_budget_matches` | Line above the list: "Few plants fit this budget here. Try a higher budget to see more options." |
 | `excluded[].code` `size` / `budget` | The backend's reason ("Grows to about 20 m, too big for a pot/balcony", "Above your budget (usually Rs …)") |
-| `few_purpose_matches` | Line above the list: "Few plants match your purpose here; the last ones are the next best." |
+| `few_purpose_matches`, `purpose_match_count` | Line above the list: "Only N plants suit this purpose at your site." The list is never padded with other plants; with 0, a notice "No plants suit this purpose at your site" |
 | `sub` | Bars in "Why this score" |
 | `traits` | Tags (Native, Water 1×/week, Low care, Heat tolerant, Proven in Karachi), the one-line summary, the filter chips, and the tree/shrub icon |
 | `photo` | Card photo and its credit line |
