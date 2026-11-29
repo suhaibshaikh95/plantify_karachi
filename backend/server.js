@@ -47,7 +47,7 @@ async function start() {
   // XGBoost worker: loads in the background (the first import can be slow on Windows); until it is
   // ready, /api/recommend uses rule scores.
   mlPredictor.init().then((ok) => {
-    console.log(`XGBoost worker (.joblib): ${ok ? 'READY' : `UNAVAILABLE, using rule-score fallback (${mlPredictor.reason})`}`);
+    console.log(`XGBoost worker: ${ok ? 'READY' : `UNAVAILABLE, using rule-score fallback (${mlPredictor.reason})`}`);
   });
   // Chat retrieval worker (BGE-small + FAISS): starts in the background; the first run may download the model.
   ragRetriever.init().then((ok) => {

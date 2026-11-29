@@ -72,12 +72,16 @@ Response fields the app reads:
   "site": { "site_id": 77, "label": "…", "town": "…", "ph": 8.2, "texture": "light", "t_mean": 26.1, "site_salinity_default": 0 },
   "distance_km": 2.2,
   "site_salinity": 1,
+  "ranking_method": "purpose + XGBoost ranking (rule score tie-break)",
+  "few_purpose_matches": false,
   "recommendations": [
     {
       "scientific_name": "Phoenix dactylifera",
       "common_name": "Date palm",
       "probability": 0.98,
       "score": 100,
+      "raw_score": 107.6,
+      "purpose_match": true,
       "sub": { "salt": 1, "water": 1, "temp": 1, "ph": 0.7, "texture": 1, "drainage": 1, "fertility": 1, "space": 1, "care": 0.7, "purpose": 1, "pollution": 0.7 },
       "traits": { "native": 1, "water_need": 1, "low_maintenance": 0, "urban_heat_tolerant": null, "proven_in_karachi": 1,
                   "purpose_shade": 1, "purpose_fruit": 1, "purpose_ornamental": 0, "form": ["tree", "evergreen"], "guide_note": "…" },
@@ -100,15 +104,17 @@ How the app displays them (`recommendationMapper.js`):
 
 | Backend field | Shown as |
 |---|---|
-| `probability` | Score ring (× 100); "Model: 98.0% likely to suit your site" when `source` is `model` |
-| `score` | "Rule score 100/100" |
+| `probability` | Score ring (× 100); "Model: 98.0% likely to be one of the best plants for your answers" when `source` is `model` (the model predicts membership of the top 6) |
+| `score` | "Rule score 100/100" (capped for display; `raw_score` is the uncapped score used for ranking, not shown) |
+| `purpose_match` | `false` only when fewer than 6 plants serving the chosen purpose are eligible: the card gets an "Other purpose" tag and a note |
+| `few_purpose_matches` | Line above the list: "Few plants match your purpose here; the last ones are the next best." |
 | `sub` | Bars in "Why this score" |
 | `traits` | Tags (Native, Water 1×/week, Low care, Heat tolerant, Proven in Karachi), the one-line summary, the filter chips, and the tree/shrub icon |
 | `photo` | Card photo and its credit line |
 | `buy` | "Where to buy in Karachi" on each card: the first 2 `links` as buttons ("Karachi" badge when `karachi_based`, "Call to order" for supplier pages), or "Find a nursery near you" (`fallback_url`, Google Maps) when there are none; "Availability and prices may change. Checked Nov 2026." from `checked_on`. Karachi-based links come first. Only on recommended plants, never on `excluded`. `null` if the server has no links file (the section is hidden). |
 | `site_salinity`, `site` | Salinity, pH, texture and average temperature; a note when salinity was raised from the soil map |
 | `excluded[].code` | Plain-language reason (e.g. `salinity` → "Salt above its tolerance") |
-| `source` | "Ranked by the XGBoost model" or "rule scores (model offline)" |
+| `ranking_method` (or `source` from older backends) | "Ranked by your purpose and the XGBoost model" / "your purpose and rule scores (model offline)" |
 
 ## `POST /api/chat`
 

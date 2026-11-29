@@ -25,6 +25,12 @@ const PH_MARGIN = 1.0;
 const T_MARGIN = 3.0;
 const UNKNOWN = 0.7;
 
+const MAX_PALMS = 2; // diversity: at most this many palms in the top 6
+const TOP_N = 6;
+// plants.json has no "palm" form, so palms are recognised by genus (same list as the frontend).
+const PALM_GENERA = ['Phoenix', 'Cocos', 'Roystonea', 'Livistona', 'Washingtonia', 'Nannorrhops'];
+const isPalm = (plant) => PALM_GENERA.includes(String(plant.scientific_name).split(' ')[0]);
+
 const isNA = (v) => v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v)) || v === '';
 const known = (...vals) => vals.every((x) => !isNA(x));
 const yes = (v) => !isNA(v) && Number(v) === 1;
@@ -170,9 +176,12 @@ function evaluatePlant(scenario, p) {
   score += BONUS_NATIVE * (yes(p.native) ? 1 : 0);
   score += BONUS_GUIDE_GOOD * (p.guide_recommendation === 'good' ? 1 : 0);
   score += BONUS_PROVEN * (Number(p.proven_in_karachi) === 1 ? 1 : 0);
+  // raw_score: the full weighted sum + bonuses WITHOUT the 100 cap, used for ranking (with the cap,
+  // bonuses of up to +13 cancelled the purpose penalty and dozens of plants tied at 100).
+  const rawScore = Math.round(score * 10) / 10;
   score = Math.round(Math.min(100.0, score) * 10) / 10;
 
-  return { removed: false, code: '', reason: '', score, sub };
+  return { removed: false, code: '', reason: '', score, raw_score: rawScore, sub };
 }
 
 function extractTraits(p) {
@@ -191,6 +200,46 @@ function extractTraits(p) {
     form: p.form || [],
     guide_note: p.guide_note || null,
   };
+}
+
+/** 1 if the plant serves the user's purpose ('any' matches every plant). */
+function purposeMatch(plant, purpose) {
+  return purpose === 'any' || Number(plant[`purpose_${purpose}`]) === 1;
+}
+
+/**
+ * Orders eligible plants and picks the top 6 (Stage 2). Never uses list position.
+ *   modelRanks = true  (model trained on the top-6 label): purpose match, model probability, raw score, name
+ *   modelRanks = false (older model, or model offline):    purpose match, raw score, model probability, name
+ * At most MAX_PALMS palms. If fewer than 6 plants match the purpose, the best others fill the list
+ * with purpose_match = false.
+ * Items: { plant, raw_score, prob (number or null), purpose_match }
+ */
+function rankEligible(items, { modelRanks = false } = {}) {
+  const p = (x) => (typeof x.prob === 'number' ? x.prob : -1);
+  const byName = (a, b) => (a.plant.scientific_name < b.plant.scientific_name ? -1 : a.plant.scientific_name > b.plant.scientific_name ? 1 : 0);
+  const sorted = [...items].sort((a, b) => {
+    if (a.purpose_match !== b.purpose_match) return a.purpose_match ? -1 : 1;
+    if (modelRanks) {
+      if (p(b) !== p(a)) return p(b) - p(a);
+      if (b.raw_score !== a.raw_score) return b.raw_score - a.raw_score;
+    } else {
+      if (b.raw_score !== a.raw_score) return b.raw_score - a.raw_score;
+      if (p(b) !== p(a)) return p(b) - p(a);
+    }
+    return byName(a, b);
+  });
+  const picked = [];
+  let palms = 0;
+  for (const item of sorted) {
+    if (isPalm(item.plant)) {
+      if (palms >= MAX_PALMS) continue;
+      palms += 1;
+    }
+    picked.push(item);
+    if (picked.length === TOP_N) break;
+  }
+  return picked;
 }
 
 /**
@@ -245,7 +294,7 @@ async function recommendPlants(reqBody) {
         reason: res.reason,
       });
     } else {
-      eligible.push({ plant, score: res.score, sub: res.sub });
+      eligible.push({ plant, score: res.score, raw_score: res.raw_score, sub: res.sub });
     }
   }
 
@@ -256,35 +305,40 @@ async function recommendPlants(reqBody) {
     eligible.map((item) => item.plant)
   );
 
-  const ranked = eligible.map((item, idx) => {
-    const prob =
-      probabilities && typeof probabilities[idx] === 'number'
-        ? Math.round(probabilities[idx] * 10000) / 10000
-        : Math.round((item.score / 100) * 10000) / 10000;
+  // The model ranks only if it was trained on the top-6 label (schema target "top6"); the older model
+  // was trained on "suitable" and gives ~1.0 to almost every eligible plant, so there it only breaks ties.
+  const modelRanks = source === 'model' && store.schema.target === 'top6';
+  const items = eligible.map((item, idx) => ({
+    ...item,
+    prob: probabilities && typeof probabilities[idx] === 'number' ? probabilities[idx] : null,
+    purpose_match: purposeMatch(item.plant, userFeatures.purpose),
+  }));
+  const top = rankEligible(items, { modelRanks }).map((item) => ({
+    scientific_name: item.plant.scientific_name,
+    common_name: formatDisplayName(item.plant),
+    probability: item.prob !== null ? Math.round(item.prob * 10000) / 10000 : Math.round((item.score / 100) * 10000) / 10000,
+    score: item.score,
+    raw_score: item.raw_score,
+    purpose_match: item.purpose_match,
+    sub: item.sub,
+    traits: extractTraits(item.plant),
+    photo: formatPlantPhoto(item.plant.scientific_name),
+  }));
 
-    return {
-      scientific_name: item.plant.scientific_name,
-      common_name: formatDisplayName(item.plant),
-      probability: prob,
-      score: item.score,
-      sub: item.sub,
-      traits: extractTraits(item.plant),
-      photo: formatPlantPhoto(item.plant.scientific_name),
-    };
-  });
-
-  // Sort descending by probability, using rule score as secondary tie-breaker
-  ranked.sort((a, b) => {
-    if (b.probability !== a.probability) return b.probability - a.probability;
-    return b.score - a.score;
-  });
+  let rankingMethod;
+  if (modelRanks) rankingMethod = 'purpose + XGBoost ranking (rule score tie-break)';
+  else if (source === 'model') rankingMethod = 'rules+purpose (model tie-break)';
+  else rankingMethod = 'rules+purpose (model offline)';
 
   return {
     source,
     site,
     distance_km: distanceKm,
     site_salinity: siteSalinity,
-    recommendations: ranked.slice(0, 6),
+    ranking_method: rankingMethod,
+    // true when fewer than 6 eligible plants serve the chosen purpose; those plants have purpose_match: false
+    few_purpose_matches: top.some((r) => !r.purpose_match),
+    recommendations: top,
     excluded,
   };
 }
@@ -294,6 +348,9 @@ module.exports = {
   formatDisplayName,
   formatPlantPhoto,
   evaluatePlant,
+  rankEligible,
+  purposeMatch,
+  isPalm,
   recommendPlants,
 };
 

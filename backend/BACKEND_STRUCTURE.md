@@ -20,13 +20,13 @@ backend/
 │   │   └── store.js               # Loads JSON data & model schemas into memory at startup
 │   ├── services/
 │   │   ├── geoService.js          # Haversine distance calculation & nearest Karachi site lookup
-│   │   ├── hybridEngine.js        # Salinity logic, Stage 1 rule filter, Stage 2 scoring & photo enrichment
+│   │   ├── hybridEngine.js        # Salinity logic, Stage 1 rule filter, Stage 2 scoring, purpose-first top-6 ranking
 │   │   ├── mlPredictor.js         # Builds 66-column feature vectors & manages XGBoost worker process
 │   │   ├── ragRetriever.js        # Manages the chat retrieval worker (rag_worker.py) over JSON lines
 │   │   ├── chatService.js         # Chat assistant: retrieval + user context + model answer + fallbacks
 │   │   └── llmProviders.js        # Answer writers: Gemini, backup Gemini model, Groq, tried in order
 │   ├── ml/
-│   │   ├── predict.py             # Python worker that loads plantify_model.joblib & returns probabilities
+│   │   ├── predict.py             # Python worker that loads the XGBoost model (.json, else .joblib) & returns probabilities
 │   │   ├── build_index.py         # Builds the chat knowledge base: passages.jsonl + FAISS index
 │   │   ├── rag_worker.py          # Python worker: embeds questions (BGE-small) & searches the FAISS index
 │   │   └── requirements.txt       # Python dependencies (joblib, numpy, scikit-learn, xgboost,
@@ -38,6 +38,8 @@ backend/
 ├── tests/
 │   ├── chat.test.js               # node:test tests of the chat service with a mocked Gemini
 │   ├── llmProviders.test.js       # node:test tests of the Gemini -> Groq backup chain (mocked, no network)
+│   ├── ranking.test.js            # node:test tests of the top-6 ranking and the safety filters (model stubbed)
+│   ├── diversity_results.md       # Before/after output of scripts/diversity_check.js (+ diversity_*.json)
 │   ├── nurseryLinks.test.js       # node:test tests of the "Where to buy" links (85 rows, never for banned/excluded plants)
 │   └── chat_eval_results*.md      # Output of eval_chat.js (with Gemini / "_no_llm" without a key)
 └── assets/
@@ -51,14 +53,15 @@ backend/
     │   ├── karachi_planting_guide.md  # Supervisor's planting guide (plain-language version)
     │   ├── Karachi-Planting-Guide.pdf # Original PDF (not used by the index)
     │   ├── project_faq.md         # "How Plantify works" Q&A, written from the project's own docs
-    │   ├── passages.jsonl         # 213 passages: 85 plants, 104 sites, 12 guide, 12 FAQ (generated)
+    │   ├── passages.jsonl         # 214 passages: 85 plants, 104 sites, 12 guide, 13 FAQ (generated)
     │   ├── index.faiss            # FAISS IndexFlatIP of BGE-small embeddings, one row per passage (generated)
     │   └── index_meta.json        # Model name, dimension, counts, build time (generated)
     └── model/
         ├── schema.json            # Source of truth for feature groups & categorical columns
         ├── feature_columns.json   # Exact 66-column order expected by plantify_model.joblib
-        ├── metrics.json           # Evaluation metrics (accuracy, F1, ROC-AUC, Top-6 overlap)
-        └── plantify_model.joblib  # Trained XGBoost binary classifier (v2.4)
+        ├── metrics.json           # Evaluation metrics (accuracy, F1, ROC-AUC, top-6 overlap, probability spread)
+        ├── plantify_model.joblib  # Trained XGBoost classifier (v2.5, target `top6`)
+        └── plantify_model.json    # Same model in XGBoost's own format (loaded first: no version warning, no scikit-learn)
 ```
 
 ---
@@ -83,13 +86,13 @@ backend/
 | File | What It Does |
 | :--- | :--- |
 | `src/services/geoService.js` | Implements `haversineKm()` and `findNearestSite()` to match any `(lat, lon)` coordinate from photo EXIF, GPS, or map pin drop to the closest of the 104 Karachi sites. |
-| `src/services/hybridEngine.js` | Runs the core recommendation pipeline: computes effective `site_salinity` from `salt_signs`, runs **Stage 1** deterministic safety/environmental exclusions (`do_not_plant`, `poisonous`, `salinity`, `ph`, `temperature`, `water`, `space`), calculates explainability `sub` scores (`0–100`), invokes Stage 2 ML predictions, ranks Top 6 plants, and attaches `traits` + `photo` URLs/credits. |
+| `src/services/hybridEngine.js` | Runs the core recommendation pipeline: computes effective `site_salinity` from `salt_signs`, runs **Stage 1** deterministic safety/environmental exclusions (`do_not_plant`, `poisonous`, `salinity`, `ph`, `temperature`, `water`, `space`), calculates explainability `sub` scores, the displayed `score` (capped at 100) and the uncapped `raw_score`, invokes Stage 2 ML predictions, ranks the top 6 (see **Ranking** below), and attaches `traits` + `photo` URLs/credits. |
 | `src/services/ragRetriever.js` | Starts `rag_worker.py` with the server and sends it `{ question, k, plants, site_id }` over JSON lines; returns the top passages, or `[]` if the worker is unavailable (10 s timeout per request). |
 | `src/services/chatService.js` | The RAG chat assistant. Retrieves the 6 most similar passages, adds the user's live context (site profile from `site_id`, top-6 plants and excluded plants with reasons from the optional `recommendation` object), and asks the language model (Gemini, or a backup from `llmProviders.js`; temperature 0.2, last 6 history turns) to answer only from them and name its sources. Declines off-topic questions. If no API key is set or every model fails or times out, it returns the best passage (or the user's exclusion reason) with a note; it never returns a 500. |
 | `src/services/mlPredictor.js` | Builds the exact **66-column feature vector** per plant using `schema.json` + `feature_columns.json` (`-1` imputation for `null` traits, `site_` one-hot prefix) and communicates with `predict.py` over JSON lines (with graceful fallback to Stage 2 rule scores if Python ML packages aren't installed). |
 | `src/services/nurseryLinks.js` | Loads `plant_nursery_links.csv` once and gives each top-6 plant a `buy` field: up to 3 links (Karachi-based first) and a Google Maps "plant nursery Karachi" search as a fallback. Display only: it is not a model feature and the rule engine never reads it. `do_not_plant` species and excluded plants never get links; if the CSV is missing, `buy` is `null`. To update the links, edit the CSV and restart the server. |
 | `src/services/llmProviders.js` | The models that write the chat answer, tried in order until one answers: Gemini (`GEMINI_MODEL`), an optional second Gemini model (`GEMINI_FALLBACK_MODEL`, which has its own free-tier quota), then Groq (`GROQ_API_KEY`, `GROQ_MODEL`, OpenAI-compatible API over HTTPS). Each gets its own time limit (Gemini 12 s, Groq 10 s). All receive the same system instruction and passages, so a backup answers by the same rules. |
-| `src/ml/predict.py` | Lightweight Python worker that loads `plantify_model.joblib` once into memory (`--serve` mode) and computes batch `predict_proba()` probabilities in milliseconds. |
+| `src/ml/predict.py` | Lightweight Python worker that loads the model once (`--serve` mode): `plantify_model.json` if present (XGBoost's own format, works on any XGBoost version, does not import scikit-learn), else `plantify_model.joblib`; computes batch probabilities in milliseconds. |
 | `src/ml/build_index.py` | Turns `plants.json`, `sites.json`, `karachi_planting_guide.md` (split by `## ` sections, long ones further split) and `project_faq.md` into 80–200-word passages with metadata (id, source_type, title, scientific_name / site_id), embeds them with `BAAI/bge-small-en-v1.5` (normalized) and saves `passages.jsonl` + `index.faiss`. Null traits are written as "unknown"; estimated traits are flagged. Run with `npm run build:knowledge`. |
 | `src/ml/rag_worker.py` | Long-running retrieval worker (`--serve`, JSON lines, like `predict.py`). Loads BGE-small and the index once; embeds each question with the BGE query instruction; boosts passages about the user's plants (+0.05), their site (+0.05) and plants named in the question (+0.06); keeps at most 4 plant passages and 1 other-site passage; returns the top k with similarity scores. |
 | `src/ml/requirements.txt` | Lists the minimal Python packages (`joblib`, `numpy`, `scikit-learn`, `xgboost`) used inside `backend/.venv` to run `plantify_model.joblib`. |
@@ -119,7 +122,7 @@ rule scores and chat to the best passage.
 Both Python workers load in the background, so the server answers at once. On Windows the first import
 of numpy / scikit-learn / xgboost (with antivirus scanning) can take a minute or more: until the model
 is ready, `/api/recommend` waits up to 20 s (`ML_REQUEST_WAIT_MS`) and then uses rule scores for that
-request; the log prints `XGBoost worker (.joblib): READY` when it is ready.
+request; the log prints `XGBoost worker: READY` when it is ready.
 
 ### Windows setup (one time)
 
@@ -146,6 +149,33 @@ day**; the `gemini-3.x` Flash models returned "high demand" (503) errors or took
 Free-tier keys have per-minute and per-day limits for each model. When a limit is hit, the chat falls
 back to passage answers until it resets; `npm run eval:chat` waits 15 s between questions for this
 reason. Use a paid key for a demo with several users.
+
+### Ranking (Stage 2)
+
+The Stage 1 filters decide which plants are safe and can survive; they are unchanged. Stage 2 orders the
+rest (`rankEligible` in `hybridEngine.js`) and never uses the plant's position in `plants.json`:
+
+1. plants that serve the chosen purpose first (`purpose_match`; purpose "any" matches every plant);
+2. the XGBoost probability (the model is trained on the `top6` label, `schema.json` target `top6`);
+3. the uncapped `raw_score` (weighted sub-scores + bonuses), then the scientific name;
+4. at most 2 palms in the top 6 (recognised by genus).
+
+Without the model (offline) or with an older model trained on `suitable`, the order is purpose match,
+`raw_score`, then probability. The response says which: `ranking_method` is
+`purpose + XGBoost ranking (rule score tie-break)`, `rules+purpose (model tie-break)` or
+`rules+purpose (model offline)`. If fewer than 6 eligible plants serve the purpose, the best others fill
+the list with `purpose_match: false`, and `few_purpose_matches` is `true`.
+
+`npm run check:diversity` runs 22,464 recommendations (104 sites x every answer combination, map
+salinity) and writes `tests/diversity_results.md`, before vs after this ranking: purpose match 100% for
+every purpose when at least 6 matching plants are eligible, average overlap between two purposes 1.14 of
+6 (was 3.49), date palm in 58% of runs (was 97%), no banned or poisonous plant. At very salty sites the
+list stays short on purpose: only a few species tolerate high salt.
+
+The model is retrained with `python train.py` from the repository root (dataset
+`training_dataset/training_data/plantify_dataset_v2.5`, whose `scripts/generate_training_data_v25.py`
+builds the `top6` label with the same ranking). Copy `plantify_model.joblib`, `plantify_model.json`,
+`metrics.json` and `schema.json` from `training_dataset/outputs/outputs_v2.5/` to `assets/model/`.
 
 ### Backup models (Groq)
 
@@ -179,7 +209,8 @@ It prints how many passages came from each source. The first run downloads `BAAI
 ### Tests
 
 ```bash
-npm test             # chat service + backup-chain tests with mocked models (no network, no key)
+npm test             # chat, backup-chain, ranking/safety and nursery-link tests (no network, no key)
+npm run check:diversity  # 22,464 recommendations -> tests/diversity_results.md (about 30 s, needs the Python model)
 npm run eval:chat    # with the server running: 20 fixed questions -> tests/chat_eval_results.md
 ```
 

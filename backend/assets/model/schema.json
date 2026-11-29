@@ -68,6 +68,6 @@
     "care",
     "purpose"
   ],
-  "target": "suitable",
-  "evaluation_only_not_feature": "top6"
+  "target": "top6",
+  "also_reported_not_feature": "suitable"
 }

@@ -156,6 +156,9 @@ export default function ResultsPage() {
                   <h2 className={styles.listTitle}>{filters.length ? 'Filtered' : 'Recommended'}</h2>
                   {showFilters && <FilterBar active={filters} onToggle={toggleFilter} />}
                 </div>
+                {result.few_purpose_matches && (
+                  <p className={styles.filterNote}>Few plants match your purpose here; the last ones are the next best.</p>
+                )}
                 {filters.length > 0 && (
                   <p className={styles.filterNote} aria-live="polite">
                     {shown.length

@@ -104,7 +104,8 @@ function plantView(p, source) {
   const t = p.traits || {};
   const prob = typeof p.probability === 'number' ? p.probability : null;
   const notes = [];
-  if (source === 'model' && prob !== null) notes.push(`Model: ${(prob * 100).toFixed(1)}% likely to suit your site.`);
+  if (source === 'model' && prob !== null) notes.push(`Model: ${(prob * 100).toFixed(1)}% likely to be one of the best plants for your answers.`);
+  if (p.purpose_match === false) notes.push('Does not serve the purpose you chose; shown because few plants that do can grow here.');
   if (typeof p.score === 'number') notes.push(`Rule score ${p.score}/100.`);
   return {
     scientific_name: p.scientific_name,
@@ -112,13 +113,14 @@ function plantView(p, source) {
     form: formOf(p),
     score: prob !== null ? Math.round(prob * 100) : Math.round(p.score ?? 0),
     summary: summaryOf(t),
-    tags: tagsOf(t),
+    tags: p.purpose_match === false ? [...tagsOf(t), 'Other purpose'] : tagsOf(t),
     traits: filterTraitsOf(t),
     score_breakdown: Object.keys(BREAKDOWN_LABELS)
       .filter((k) => typeof p.sub?.[k] === 'number')
       .map((k) => ({ label: BREAKDOWN_LABELS[k], value: p.sub[k] })),
     notes,
     buy: buyView(p.buy),
+    purpose_match: p.purpose_match !== false,
     image: p.photo?.url
       ? { url: backendUrl(p.photo.url), credit: p.photo.artist, license: p.photo.license, source_url: p.photo.source_page }
       : null,
@@ -146,12 +148,23 @@ function siteView(res) {
   return { site_id: site.site_id, label: site.label || site.area_name, town: site.town, distance_km: res.distance_km, stats, notes };
 }
 
-/** Raw backend response -> { site, ranked_by, recommendations, excluded }. */
+/** How the list was ordered (backend `ranking_method`; older backends only send `source`). */
+function rankedBy(res) {
+  const m = res.ranking_method || '';
+  if (m.startsWith('purpose + XGBoost')) return 'your purpose and the XGBoost model';
+  if (m.includes('model offline')) return 'your purpose and rule scores (model offline)';
+  if (m.startsWith('rules+purpose')) return 'your purpose and rule scores';
+  if (res.source === 'model') return 'the XGBoost model';
+  return res.source ? 'rule scores (model offline)' : null;
+}
+
+/** Raw backend response -> { site, ranked_by, few_purpose_matches, recommendations, excluded }. */
 export function toResultsView(res) {
   if (!res) return null;
   return {
     site: siteView(res),
-    ranked_by: res.source === 'model' ? 'the XGBoost model' : res.source ? 'rule scores (model offline)' : null,
+    ranked_by: rankedBy(res),
+    few_purpose_matches: Boolean(res.few_purpose_matches),
     recommendations: (res.recommendations || []).map((p) => plantView(p, res.source)),
     excluded: (res.excluded || []).map((x) => ({
       scientific_name: x.scientific_name,

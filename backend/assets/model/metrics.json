@@ -1,62 +1,69 @@
 {
   "XGBoost": {
-    "accuracy": 0.9998655462184874,
-    "precision": 0.9997539975399754,
-    "recall": 0.9999507898233355,
-    "f1": 0.9998523839984255,
-    "roc_auc": 0.9999999331823638,
-    "top6_overlap": 0.5063492063492063,
+    "accuracy": 0.994890756302521,
+    "precision": 0.9679692504804612,
+    "recall": 0.9593650793650793,
+    "f1": 0.9636479591836735,
+    "roc_auc": 0.9995467378512587,
+    "top6_overlap": 0.967936507936508,
+    "target": "top6",
+    "share_p_ge_0999_all_rows": 0.015394957983193278,
+    "share_p_ge_0999_suitable_rows": 0.033807391368535014,
+    "scenarios_with_6_or_more_p_ge_0999": 0.0,
+    "backend_ranking_top6_overlap": 0.967936507936508,
     "confusion_matrix": [
       [
-        24299,
-        5
+        41375,
+        100
       ],
       [
-        1,
-        20320
+        128,
+        3022
       ]
     ],
     "top10_features": [
       {
-        "feature": "ph_opt_max",
-        "importance": 0.15049372613430023
-      },
-      {
-        "feature": "do_not_plant",
-        "importance": 0.1452215164899826
-      },
-      {
-        "feature": "site_salinity",
-        "importance": 0.11136686056852341
+        "feature": "guide_good",
+        "importance": 0.23581811785697937
       },
       {
         "feature": "salt_tolerance",
-        "importance": 0.10676626116037369
+        "importance": 0.06592459976673126
       },
       {
-        "feature": "needs_large_space",
-        "importance": 0.08981043100357056
-      },
-      {
-        "feature": "water_need",
-        "importance": 0.07525146007537842
-      },
-      {
-        "feature": "site_space_large",
-        "importance": 0.0566820427775383
-      },
-      {
-        "feature": "guide_good",
-        "importance": 0.03864865377545357
-      },
-      {
-        "feature": "water_days",
-        "importance": 0.03646465018391609
+        "feature": "fertility_high",
+        "importance": 0.06204560026526451
       },
       {
         "feature": "low_maintenance",
-        "importance": 0.03193433955311775
+        "importance": 0.06152796745300293
+      },
+      {
+        "feature": "purpose_match",
+        "importance": 0.05918591469526291
+      },
+      {
+        "feature": "purpose_ornamental",
+        "importance": 0.058106761425733566
+      },
+      {
+        "feature": "native",
+        "importance": 0.03912486508488655
+      },
+      {
+        "feature": "ph_opt_max",
+        "importance": 0.03579947352409363
+      },
+      {
+        "feature": "soil_heavy",
+        "importance": 0.02894551120698452
+      },
+      {
+        "feature": "drainage_poor",
+        "importance": 0.02019997127354145
       }
     ]
-  }
+  },
+  "best_model": "XGBoost",
+  "dataset_version": "v2.5"
 }
