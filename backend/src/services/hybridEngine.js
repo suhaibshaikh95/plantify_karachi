@@ -2,6 +2,7 @@ const path = require('path');
 const store = require('../data/store');
 const { findNearestSite } = require('./geoService');
 const { mlPredictor } = require('./mlPredictor');
+const { priceBands } = require('./priceBands');
 
 // Weights from supervisor guide (sum = 100) + bonuses (matches engine.js & generate_training_data_v23.py)
 const WEIGHTS = {
@@ -17,19 +18,21 @@ const WEIGHTS = {
   purpose: 8,
   pollution: 4,
 };
-const BONUS_NATIVE = 5;
-const BONUS_GUIDE_GOOD = 5;
-const BONUS_PROVEN = 3;
+// Bonuses are small tie-breakers (v2.6). At +5/+5/+3 they decided the ranking among good plants,
+// so the same native, guide-rated plants won every time.
+const BONUS_NATIVE = 2;
+const BONUS_GUIDE_GOOD = 2;
+const BONUS_PROVEN = 1;
+const SPACE_RANK = { small: 0, medium: 1, large: 2 };
+const SPACE_WORDS = { small: 'a pot/balcony', medium: 'a small yard' };
 const WATER_DAYS_NEEDED = { 1: 1, 3: 3, 5: 7 };
 const PH_MARGIN = 1.0;
 const T_MARGIN = 3.0;
 const UNKNOWN = 0.7;
 
-const MAX_PALMS = 2; // diversity: at most this many palms in the top 6
-const TOP_N = 6;
-// plants.json has no "palm" form, so palms are recognised by genus (same list as the frontend).
-const PALM_GENERA = ['Phoenix', 'Cocos', 'Roystonea', 'Livistona', 'Washingtonia', 'Nannorrhops'];
-const isPalm = (plant) => PALM_GENERA.includes(String(plant.scientific_name).split(' ')[0]);
+const TOP_N = 6; // recommendations, then TOP_N more as more_options
+// Variety: at most one plant per genus (e.g. not both Salvadora species) in the top 6 and in more_options.
+const genusOf = (plant) => String(plant.scientific_name).split(' ')[0];
 
 const isNA = (v) => v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v)) || v === '';
 const known = (...vals) => vals.every((x) => !isNA(x));
@@ -126,6 +129,10 @@ function evaluatePlant(scenario, p) {
   if (yes(p.needs_large_space) && scenario.space !== 'large') {
     return excluded('space', `space: needs large root space, site is ${scenario.space}`);
   }
+  // Size (v2.6): small (pot/balcony) allows shrubs and small trees; medium (small yard) up to medium trees.
+  if (p.min_space in SPACE_RANK && scenario.space in SPACE_RANK && SPACE_RANK[p.min_space] > SPACE_RANK[scenario.space]) {
+    return excluded('size', `space: grows to about ${p.typical_height_m} m, too big for ${SPACE_WORDS[scenario.space]}`);
+  }
 
   // ---- Stage 2: Sub-scores & rule score (0–100) for explainability
   const sub = {};
@@ -149,7 +156,9 @@ function evaluatePlant(scenario, p) {
     sub.fertility = Math.min(sub.fertility, 0.4);
   }
 
-  sub.space = 1.0;
+  // 1.0 when the plant's size suits the space; 0.8 when it is smaller than the space allows, so bigger
+  // plants are preferred on open land and smaller ones in small spaces. Unknown size: 1.0.
+  sub.space = p.min_space in SPACE_RANK && SPACE_RANK[p.min_space] < SPACE_RANK[scenario.space] ? 0.8 : 1.0;
 
   if (isNA(p.low_maintenance)) {
     sub.care = scenario.care === 'rarely' ? UNKNOWN : 1.0;
@@ -208,12 +217,13 @@ function purposeMatch(plant, purpose) {
 }
 
 /**
- * Orders eligible plants and picks the top 6 (Stage 2). Never uses list position.
+ * Orders eligible plants and picks the top 6 plus the next 6 (Stage 2). Never uses list position.
  *   modelRanks = true  (model trained on the top-6 label): purpose match, model probability, raw score, name
  *   modelRanks = false (older model, or model offline):    purpose match, raw score, model probability, name
- * At most MAX_PALMS palms. If fewer than 6 plants match the purpose, the best others fill the list
- * with purpose_match = false.
- * Items: { plant, raw_score, prob (number or null), purpose_match }
+ * At most one plant per genus in the top 6, then in the next 6; only if there are not enough genera
+ * do the best skipped plants fill the list (in ranking order). If fewer than 6 plants match the purpose, the best
+ * others fill the list with purpose_match = false.
+ * Items: { plant, raw_score, prob (number or null), purpose_match }. Returns { top, more }.
  */
 function rankEligible(items, { modelRanks = false } = {}) {
   const p = (x) => (typeof x.prob === 'number' ? x.prob : -1);
@@ -229,17 +239,27 @@ function rankEligible(items, { modelRanks = false } = {}) {
     }
     return byName(a, b);
   });
-  const picked = [];
-  let palms = 0;
-  for (const item of sorted) {
-    if (isPalm(item.plant)) {
-      if (palms >= MAX_PALMS) continue;
-      palms += 1;
+  const pick = (list) => {
+    const seen = new Set();
+    const picked = [];
+    const skipped = [];
+    for (const item of list) {
+      if (picked.length === TOP_N || seen.has(genusOf(item.plant))) skipped.push(item);
+      else {
+        seen.add(genusOf(item.plant));
+        picked.push(item);
+      }
     }
-    picked.push(item);
-    if (picked.length === TOP_N) break;
-  }
-  return picked;
+    return { picked, skipped };
+  };
+  const order = (list) => list.sort((a, b) => sorted.indexOf(a) - sorted.indexOf(b));
+  const first = pick(sorted);
+  // Too few genera for 6 different ones: fill the top 6 with the best skipped plants.
+  const top = order([...first.picked, ...first.skipped.slice(0, TOP_N - first.picked.length)]);
+  const rest = first.skipped.slice(TOP_N - first.picked.length);
+  const second = pick(rest);
+  const more = order([...second.picked, ...second.skipped.slice(0, TOP_N - second.picked.length)]);
+  return { top, more };
 }
 
 /**
@@ -283,6 +303,9 @@ async function recommendPlants(reqBody) {
   const scenario = { ...site, ...userFeatures };
   const eligible = [];
   const excluded = [];
+  // Budget is a filter only (never a model feature): applied after the safety filters, before ranking.
+  const budget = reqBody.budget ? String(reqBody.budget) : null;
+  const budgetActive = priceBands.isActive(budget);
 
   for (const plant of store.plants) {
     const res = evaluatePlant(scenario, plant);
@@ -292,6 +315,13 @@ async function recommendPlants(reqBody) {
         common_name: formatDisplayName(plant),
         code: res.code,
         reason: res.reason,
+      });
+    } else if (budgetActive && !priceBands.fits(plant.scientific_name, budget)) {
+      excluded.push({
+        scientific_name: plant.scientific_name,
+        common_name: formatDisplayName(plant),
+        code: 'budget',
+        reason: priceBands.reasonFor(plant.scientific_name),
       });
     } else {
       eligible.push({ plant, score: res.score, raw_score: res.raw_score, sub: res.sub });
@@ -313,7 +343,7 @@ async function recommendPlants(reqBody) {
     prob: probabilities && typeof probabilities[idx] === 'number' ? probabilities[idx] : null,
     purpose_match: purposeMatch(item.plant, userFeatures.purpose),
   }));
-  const top = rankEligible(items, { modelRanks }).map((item) => ({
+  const view = (item) => ({
     scientific_name: item.plant.scientific_name,
     common_name: formatDisplayName(item.plant),
     probability: item.prob !== null ? Math.round(item.prob * 10000) / 10000 : Math.round((item.score / 100) * 10000) / 10000,
@@ -322,8 +352,14 @@ async function recommendPlants(reqBody) {
     purpose_match: item.purpose_match,
     sub: item.sub,
     traits: extractTraits(item.plant),
+    size_class: item.plant.size_class || null,
+    typical_height_m: item.plant.typical_height_m ?? null,
+    ...priceBands.priceOf(item.plant.scientific_name),
     photo: formatPlantPhoto(item.plant.scientific_name),
-  }));
+  });
+  const ranked = rankEligible(items, { modelRanks });
+  const top = ranked.top.map(view);
+  const moreOptions = ranked.more.map(view);
 
   let rankingMethod;
   if (modelRanks) rankingMethod = 'purpose + XGBoost ranking (rule score tie-break)';
@@ -338,7 +374,11 @@ async function recommendPlants(reqBody) {
     ranking_method: rankingMethod,
     // true when fewer than 6 eligible plants serve the chosen purpose; those plants have purpose_match: false
     few_purpose_matches: top.some((r) => !r.purpose_match),
+    // true when the budget filter is on and fewer than 6 plants are left
+    few_budget_matches: budgetActive && eligible.length < TOP_N,
+    budget: budgetActive ? budget : null,
     recommendations: top,
+    more_options: moreOptions,
     excluded,
   };
 }
@@ -350,7 +390,7 @@ module.exports = {
   evaluatePlant,
   rankEligible,
   purposeMatch,
-  isPalm,
+  genusOf,
   recommendPlants,
 };
 

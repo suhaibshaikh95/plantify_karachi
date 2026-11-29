@@ -1,17 +1,20 @@
-// Tests for the Stage-2 ranking (purpose first, uncapped score, no list-order ties, max 2 palms)
-// and for safety: the Stage-1 filters still remove banned and (with children) poisonous plants.
+// Tests for the Stage-2 ranking (purpose first, uncapped score, no list-order ties, one plant per genus,
+// more_options), the size filter, the budget filter, and safety: the Stage-1 filters still remove banned
+// and (with children) poisonous plants.
 // The XGBoost worker is stubbed, so no Python is needed.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const store = require('../src/data/store');
 const { mlPredictor } = require('../src/services/mlPredictor');
-const { rankEligible, recommendPlants, evaluatePlant, isPalm } = require('../src/services/hybridEngine');
+const { rankEligible, recommendPlants, evaluatePlant, genusOf } = require('../src/services/hybridEngine');
+const { priceBands } = require('../src/services/priceBands');
 
 const item = (name, raw, prob, pm = true) => ({ plant: { scientific_name: name }, raw_score: raw, prob, purpose_match: pm });
 const names = (list) => list.map((x) => x.plant.scientific_name);
+const topOf = (items, opts) => rankEligible(items, opts).top;
 
 test('purpose match first, then raw score; capped ties are broken by raw score, not list order', () => {
-  const ranked = rankEligible([
+  const ranked = topOf([
     item('Aaa one', 112, null, false),
     item('Bbb two', 101),
     item('Ccc three', 108),
@@ -20,22 +23,34 @@ test('purpose match first, then raw score; capped ties are broken by raw score, 
 });
 
 test('equal scores: model probability, then scientific name (never list position)', () => {
-  const ranked = rankEligible([item('Zzz z', 100, 0.5), item('Mmm m', 100, 0.9), item('Bbb b', 100, 0.5)]);
+  const ranked = topOf([item('Zzz z', 100, 0.5), item('Mmm m', 100, 0.9), item('Bbb b', 100, 0.5)]);
   assert.deepEqual(names(ranked), ['Mmm m', 'Bbb b', 'Zzz z']);
 });
 
 test('model-first mode: probability outranks raw score, but purpose match still comes first', () => {
-  const ranked = rankEligible([item('Aaa a', 120, 0.2), item('Bbb b', 90, 0.8), item('Ccc c', 130, 0.99, false)], { modelRanks: true });
+  const ranked = topOf([item('Aaa a', 120, 0.2), item('Bbb b', 90, 0.8), item('Ccc c', 130, 0.99, false)], { modelRanks: true });
   assert.deepEqual(names(ranked), ['Bbb b', 'Aaa a', 'Ccc c']);
 });
 
-test('at most 2 palms in the top 6', () => {
-  const palms = ['Phoenix dactylifera', 'Cocos nucifera', 'Roystonea regia', 'Washingtonia robusta'].map((n, i) => item(n, 130 - i));
-  const trees = ['Azadirachta indica', 'Syzygium cumini', 'Tamarindus indica', 'Cassia fistula', 'Albizia lebbeck'].map((n, i) => item(n, 110 - i));
-  const ranked = rankEligible([...palms, ...trees]);
-  assert.equal(ranked.length, 6);
-  assert.equal(ranked.filter((x) => isPalm(x.plant)).length, 2);
-  assert.deepEqual(names(ranked).slice(0, 2), ['Phoenix dactylifera', 'Cocos nucifera']);
+test('at most one plant per genus in the top 6; the next 6 come back as more options', () => {
+  const list = [
+    'Salvadora oleoides', 'Salvadora persica', 'Cordia myxa', 'Cordia gharaf', 'Ziziphus mauritiana', 'Ziziphus jujuba',
+    'Azadirachta indica', 'Syzygium cumini', 'Tamarindus indica', 'Cassia fistula', 'Albizia lebbeck', 'Moringa oleifera', 'Psidium guajava',
+  ].map((n, i) => item(n, 130 - i));
+  const { top, more } = rankEligible(list);
+  assert.equal(top.length, 6);
+  assert.equal(new Set(top.map((x) => genusOf(x.plant))).size, 6);
+  assert.deepEqual(names(top), ['Salvadora oleoides', 'Cordia myxa', 'Ziziphus mauritiana', 'Azadirachta indica', 'Syzygium cumini', 'Tamarindus indica']);
+  assert.equal(more.length, 6);
+  assert.ok(names(more).every((n) => !names(top).includes(n)));
+  assert.equal(new Set(more.map((x) => genusOf(x.plant))).size, 6);
+});
+
+test('not enough genera: same-genus plants fill the top 6 first, then more options', () => {
+  const list = ['Ficus a', 'Ficus b', 'Ficus c', 'Ficus d', 'Ficus e', 'Ficus f', 'Ficus g', 'Neem x'].map((n, i) => item(n, 100 - i));
+  const { top, more } = rankEligible(list);
+  assert.deepEqual(names(top), ['Ficus a', 'Ficus b', 'Ficus c', 'Ficus d', 'Ficus e', 'Neem x']);
+  assert.deepEqual(names(more), ['Ficus f', 'Ficus g']);
 });
 
 // ---------------------------------------------------------------- full engine (model stubbed)
@@ -87,5 +102,50 @@ test('response: ranking_method, raw_score >= score, purpose_match, and the fill 
     const purposes = await Promise.all(['shade', 'fruit', 'ornamental', 'carbon'].map((purpose) => recommendPlants({ ...base, site_salinity: 0, purpose })));
     const sets = purposes.map((r) => new Set(r.recommendations.map((x) => x.scientific_name)));
     assert.ok(sets.some((s, i) => sets.some((t, j) => i !== j && [...s].some((n) => !t.has(n)))), 'different purposes give different plants');
+  });
+});
+
+test('size: no medium or large tree for a pot/balcony, no large tree for a small yard', async () => {
+  await withRulesOnly(async () => {
+    const RANK = { small: 0, medium: 1, large: 2 };
+    for (const site of store.sites.filter((_, i) => i % 13 === 0))
+      for (const space of ['small', 'medium', 'large']) {
+        const res = await recommendPlants({ site_id: site.site_id, site_salinity: 0, water_days: 7, space, care: 'daily', purpose: 'any', children_or_animals: 0 });
+        for (const r of [...res.recommendations, ...res.more_options]) {
+          const p = store.plantsBySciName.get(r.scientific_name);
+          assert.ok(RANK[p.min_space] <= RANK[space], `${r.scientific_name} (${p.size_class}) for space ${space}`);
+        }
+        if (space === 'small') {
+          const big = res.excluded.find((x) => x.code === 'size');
+          assert.match(big.reason, /^space: grows to about \d+(\.\d+)? m, too big for a pot\/balcony$/);
+        }
+      }
+  });
+});
+
+test('budget: a filter after safety; excluded with code budget; few_budget_matches when < 6 remain', async () => {
+  assert.equal(priceBands.loaded, true);
+  await withRulesOnly(async () => {
+    const base = { site_id: store.sites[5].site_id, site_salinity: 0, water_days: 7, space: 'large', care: 'daily', purpose: 'any', children_or_animals: 0 };
+    const all = await recommendPlants(base);
+    assert.equal(all.budget, null);
+    assert.equal(all.excluded.filter((x) => x.code === 'budget').length, 0);
+    for (const [budget, allowed] of [['under_500', ['low']], ['500_2000', ['low', 'medium']]]) {
+      const res = await recommendPlants({ ...base, budget });
+      assert.equal(res.budget, budget);
+      for (const r of [...res.recommendations, ...res.more_options]) assert.ok(allowed.includes(r.price_band), `${r.scientific_name} is ${r.price_band}`);
+      const cut = res.excluded.filter((x) => x.code === 'budget');
+      assert.ok(cut.length > 0);
+      for (const x of cut) assert.match(x.reason, /^Above your budget( \(usually Rs .+\))?$/);
+      // banned plants are removed by the safety filter first, never "for budget"
+      assert.ok(cut.every((x) => Number(store.plantsBySciName.get(x.scientific_name).do_not_plant) !== 1));
+    }
+    const anyBudget = await recommendPlants({ ...base, budget: 'any' });
+    assert.deepEqual(anyBudget.recommendations.map((r) => r.scientific_name), all.recommendations.map((r) => r.scientific_name));
+    // A salty pot with under Rs 500: few plants left, flagged
+    const tight = await recommendPlants({ ...base, site_salinity: 2, space: 'small', water_days: 1, budget: 'under_500' });
+    assert.equal(tight.few_budget_matches, tight.recommendations.length < 6);
+    // every plant has a price in the response
+    for (const r of all.recommendations) assert.ok(r.price_band && r.typical_sapling_price_pkr);
   });
 });

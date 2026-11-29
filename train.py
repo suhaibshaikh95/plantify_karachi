@@ -1,8 +1,12 @@
 """
-Plantify Karachi - Model Training Script (v2.5)
+Plantify Karachi - Model Training Script (v2.6)
+
+v2.6: dataset v2.6 (size filter, sub.space, bonuses 2/2/1, one plant per genus in the top-6 label, two
+size features: 68 columns). Random Forest is trained again next to XGBoost for the comparison; XGBoost is
+the model the backend uses (saved as .joblib and .json); the Random Forest metrics are saved for the report.
 
 v2.5: the target is schema["target"]. For dataset v2.5 that is `top6` (the plant is in the top 6 when
-ranked by purpose match, then the uncapped rule score, max 2 palms), so XGBoost learns to RANK plants.
+ranked by purpose match, then the uncapped rule score), so XGBoost learns to RANK plants.
 Before, the target was `suitable` (score >= 70): almost every eligible plant got probability ~1.0, so
 the model could not rank and the same plants won every time. Extra outputs in v2.5: the probability
 spread, the top-6 overlap of the backend's ranking on the 21 test sites, and plantify_model.json
@@ -61,6 +65,7 @@ def main():
     # ==============================================================================
     # Dataset path resolution
     candidates = [
+        "training_dataset/training_data/plantify_dataset_v2.6",
         "training_dataset/training_data/plantify_dataset_v2.5",
         "training_dataset/training_data/plantify_dataset_v2.4",
         "training_dataset/training_data/plantify_dataset_v2.3",
@@ -97,8 +102,8 @@ def main():
     print(f"Loaded sites_clean: shape={sites.shape}")
 
     # Integrity check: Ensure karein k files ka size aur rows bilkul theek hain
-    assert df.shape in [(221000, 54), (221000, 55)], f"Shape mismatch: expected (221000, 54/55), got {df.shape}"
-    assert plants.shape == (85, 37), f"Shape mismatch: expected (85, 37), got {plants.shape}"
+    assert df.shape[0] == 221000 and df.shape[1] in (54, 55, 57), f"Shape mismatch: got {df.shape}"
+    assert plants.shape in [(85, 37), (85, 39)], f"Shape mismatch: expected (85, 37/39), got {plants.shape}"
     assert sites.shape in [(104, 15), (104, 17)], f"Shape mismatch: expected (104, 15) or (104, 17), got {sites.shape}"
 
     # ==============================================================================
@@ -120,7 +125,7 @@ def main():
     y = df[schema["target"]]
 
     print(f"Feature matrix X shape: {X.shape}")
-    assert X.shape == (221000, 66), f"Expected 66 columns, got {X.shape[1]}"
+    assert X.shape[0] == 221000 and X.shape[1] in (66, 68), f"Expected 66 (v2.5) or 68 (v2.6) columns, got {X.shape[1]}"
 
     # ==============================================================================
     # SECTION 3: FORBIDDEN COLUMNS CHECK (DATA LEAKAGE SE BACHNA)
@@ -161,7 +166,7 @@ def main():
     for d in out_dirs:
         with open(os.path.join(d, "feature_columns.json"), "w") as f:
             json.dump(feature_cols, f, indent=2)
-    print("Saved feature_columns.json (66 columns) to outputs directories.")
+    print(f"Saved feature_columns.json ({len(feature_cols)} columns) to outputs directories.")
 
     # ==============================================================================
     # SECTION 5: MODELS DEFINE AUR TRAIN KARNA
@@ -171,6 +176,12 @@ def main():
     # Random seed 42 fix rakhi gayi hai taake results har dafa bilkul identical aayein.
     # ==============================================================================
     models = {
+        "RandomForest": RandomForestClassifier(
+            n_estimators=200,
+            min_samples_leaf=2,
+            random_state=42,
+            n_jobs=-1,
+        ),
         "XGBoost": XGBClassifier(
             n_estimators=300,
             max_depth=6,
@@ -235,25 +246,25 @@ def main():
             "scenarios_with_6_or_more_p_ge_0999": float(
                 (test_df.assign(hi=y_prob >= 0.999).groupby("scenario_id")["hi"].sum() >= 6).mean()),
         }
-        # Top-6 overlap of the backend's ranking (purpose match first, then probability, max 2 palms).
+        # Top-6 overlap of the backend's ranking: purpose match first, then probability, then raw score,
+        # one plant per genus (filled with skipped plants only if there are not enough genera).
         if "raw_score" in test_df:
-            palm = test_df["scientific_name"].str.split(" ").str[0].isin(
-                ["Phoenix", "Cocos", "Roystonea", "Livistona", "Washingtonia", "Nannorrhops"])
-            t = test_df.assign(palm=palm.astype(int)).sort_values(
+            t = test_df.assign(genus=test_df["scientific_name"].str.split(" ").str[0]).sort_values(
                 ["scenario_id", "purpose_match", "prob", "raw_score", "scientific_name"],
                 ascending=[True, False, False, False, True], kind="mergesort")
-            # only plants that pass the hard filters can be recommended (raw_score > 0 means not removed)
-            t = t[t.raw_score > 0]
+            t = t[t.raw_score > 0]  # only plants that pass the hard filters (removed rows have raw_score 0)
+            genus_rule = schema.get("top6_rule", "genus") == "genus" or "min_space_rank" in t
             hits = []
             for _, g in t.groupby("scenario_id", sort=False):
-                picked, palms, got = 0, 0, 0
+                picked, skipped, seen = [], [], set()
                 for r in g.itertuples(index=False):
-                    if r.palm and palms >= 2:
-                        continue
-                    picked += 1; palms += r.palm; got += r.top6
-                    if picked == 6:
-                        break
-                hits.append(got / 6)
+                    key = r.genus if genus_rule else r.scientific_name
+                    if len(picked) < 6 and key not in seen:
+                        picked.append(r.top6); seen.add(key)
+                    else:
+                        skipped.append(r.top6)
+                chosen = picked + skipped[:6 - len(picked)]
+                hits.append(sum(chosen) / max(1, sum(g.top6)))
             spread["backend_ranking_top6_overlap"] = float(np.mean(hits))
         print("Probability spread / ranking:", json.dumps(spread, indent=2))
 
@@ -330,10 +341,11 @@ def main():
     # select kiya jata hai (XGBoost).
     # Model ko plantify_model.joblib me save karte hain jo FastAPI backend load karega.
     # ==============================================================================
-    best_name = max(
-        [k for k in results if k in models],
-        key=lambda k: (results[k]["f1"], results[k]["top6_overlap"])
-    )
+    # The backend runs XGBoost (JSON model, fast to load); Random Forest is trained for the comparison.
+    best_name = "XGBoost"
+    rf_better = "RandomForest" in results and results["RandomForest"]["f1"] > results["XGBoost"]["f1"]
+    if rf_better:
+        print("Note: Random Forest has the higher F1 on the test sites; XGBoost is still the deployed model.")
     best_model = models[best_name]
     for d in out_dirs:
         joblib.dump(best_model, os.path.join(d, "plantify_model.joblib"))
@@ -366,7 +378,7 @@ def main():
 - **Base features:** {len(FEATS)} (10 site, 6 user answers, 33 plant traits)
 - **Categorical features:** {len(CAT)} (one-hot encoded with `site_` prefix)
 - **Final feature matrix columns:** {len(feature_cols)} (missing traits imputed with `-1`)
-- **Target variable:** `{schema["target"]}` ({"1 = the plant is in the top 6 for this user (purpose match first, then the uncapped rule score, max 2 palms)" if schema["target"] == "top6" else "1 = suitable (not removed and score >= 70)"})
+- **Target variable:** `{schema["target"]}` ({"1 = the plant is in the top 6 for this user (purpose match first, then the uncapped rule score, one plant per genus)" if schema["target"] == "top6" else "1 = suitable (not removed and score >= 70)"})
 
 ## 2. Split
 - **Split method:** Site-based `GroupShuffleSplit` (`n_splits=1, test_size=0.2, random_state=42`)
@@ -381,7 +393,7 @@ def main():
 ### Ranking quality (v2.5)
 - Share of test rows with probability >= 0.999: **{results[best_name]['share_p_ge_0999_all_rows']:.4f}** (suitable rows only: {results[best_name]['share_p_ge_0999_suitable_rows']:.4f})
 - Test scenarios where 6 or more plants have probability >= 0.999 (a tie the model cannot break): **{results[best_name]['scenarios_with_6_or_more_p_ge_0999']:.4f}**
-- Top-6 overlap of the backend ranking (purpose match, then model probability, max 2 palms) with the label on the 21 unseen test sites: **{results[best_name].get('backend_ranking_top6_overlap', float('nan')):.4f}**
+- Top-6 overlap of the backend ranking (purpose match, then model probability, one plant per genus) with the label on the 21 unseen test sites: **{results[best_name].get('backend_ranking_top6_overlap', float('nan')):.4f}**
 
 ## 4. Top Features ({best_name} feature importance)
 The top driving factors identified by tree feature importance:
@@ -395,7 +407,7 @@ The top driving factors identified by tree feature importance:
 ## 5. Best Model and Why
 **{best_name}** is selected as the production model for the Plantify Karachi backend.
 - It achieved an F1-Score of **{results[best_name]['f1']:.5f}** on 21 unseen test sites.
-- Its top-6 overlap with the rule engine's ranking is {results[best_name]['top6_overlap']:.3f}. {"With the v2.5 `top6` target the label is a ranking (purpose match, uncapped score, max 2 palms), so the model learns which safe plants are best for each user; the v2.4 model, trained on `suitable`, reached only 0.506 because almost every eligible plant got probability ~1.0." if schema["target"] == "top6" else "The overlap is limited because many plants tie at the 100-point score cap, and the rule engine breaks these ties by list order."}
+- Its top-6 overlap with the rule engine's ranking is {results[best_name]['top6_overlap']:.3f}. {"With the v2.5 `top6` target the label is a ranking (purpose match, uncapped score, one plant per genus), so the model learns which safe plants are best for each user; the v2.4 model, trained on `suitable`, reached only 0.506 because almost every eligible plant got probability ~1.0." if schema["target"] == "top6" else "The overlap is limited because many plants tie at the 100-point score cap, and the rule engine breaks these ties by list order."}
 - ROC-AUC (8 decimals): {results[best_name]['roc_auc']:.8f}.
 
 ## 6. Limitations

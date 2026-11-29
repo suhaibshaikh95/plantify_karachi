@@ -120,6 +120,7 @@ function plantView(p, source) {
       .map((k) => ({ label: BREAKDOWN_LABELS[k], value: p.sub[k] })),
     notes,
     buy: buyView(p.buy),
+    price: priceText(p),
     purpose_match: p.purpose_match !== false,
     image: p.photo?.url
       ? { url: backendUrl(p.photo.url), credit: p.photo.artist, license: p.photo.license, source_url: p.photo.source_page }
@@ -148,6 +149,23 @@ function siteView(res) {
   return { site_id: site.site_id, label: site.label || site.area_name, town: site.town, distance_km: res.distance_km, stats, notes };
 }
 
+/** Plain reason for an excluded plant; size and budget reasons carry the backend's detail. */
+function excludedReason(x) {
+  if (x.code === 'size' && x.reason) {
+    const text = x.reason.replace(/^space:\s*/, '');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+  if (x.code === 'budget') return x.reason || 'Above your budget';
+  return EXCLUDED_REASON[x.code] || x.reason;
+}
+
+/** "Usually Rs 200–500 for a sapling" from the backend's typical_sapling_price_pkr ("200-500", "3,000+"). */
+function priceText(p) {
+  const raw = String(p.typical_sapling_price_pkr || '').trim();
+  if (!raw) return null;
+  return `Usually Rs ${raw.replace(/\s*-\s*/, '–')} for a sapling`;
+}
+
 /** How the list was ordered (backend `ranking_method`; older backends only send `source`). */
 function rankedBy(res) {
   const m = res.ranking_method || '';
@@ -165,11 +183,13 @@ export function toResultsView(res) {
     site: siteView(res),
     ranked_by: rankedBy(res),
     few_purpose_matches: Boolean(res.few_purpose_matches),
+    few_budget_matches: Boolean(res.few_budget_matches),
     recommendations: (res.recommendations || []).map((p) => plantView(p, res.source)),
+    more_options: (res.more_options || []).map((p) => plantView(p, res.source)),
     excluded: (res.excluded || []).map((x) => ({
       scientific_name: x.scientific_name,
       common_name: x.common_name || x.scientific_name,
-      reason: EXCLUDED_REASON[x.code] || x.reason,
+      reason: excludedReason(x),
     })),
   };
 }

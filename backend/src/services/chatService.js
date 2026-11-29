@@ -59,6 +59,8 @@ const EXCLUDED_REASON = {
   temperature: "Karachi's temperatures are outside the range it survives",
   water: 'it needs more watering days than can be given',
   space: 'it needs large root space and the plot does not have it',
+  size: 'it grows too big for the space you have',
+  budget: 'its sapling usually costs more than the budget you chose',
 };
 const DNP_TAGS = {
   banned_invasive: 'banned or invasive',

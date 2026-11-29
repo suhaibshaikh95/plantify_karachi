@@ -29,6 +29,8 @@ export default function ResultsPage() {
   const [status, setStatus] = useState(plan.result ? 'success' : 'idle');
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState([]);
+  const [showMore, setShowMore] = useState(false);
+  useEffect(() => setShowMore(false), [plan.result]);
   const [toast, setToast] = useState(null);
   const requestedRef = useRef(false); // send /api/recommend once per visit, even in React StrictMode
 
@@ -67,8 +69,10 @@ export default function ResultsPage() {
   if (!plan.result && !canRequest && !params.get('saved')) return <Navigate to={plan.location ? ROUTES.questions : ROUTES.location} replace />;
 
   const recommendations = result?.recommendations || [];
+  const moreOptions = result?.more_options || [];
+  const listed = showMore ? [...recommendations, ...moreOptions] : recommendations;
   const showFilters = recommendations.some((p) => p.traits);
-  const shown = filters.length ? recommendations.filter((p) => filters.every((f) => p.traits?.[f])) : recommendations;
+  const shown = filters.length ? listed.filter((p) => filters.every((f) => p.traits?.[f])) : listed;
   const filterWords = RESULT_FILTERS.filter((f) => filters.includes(f.key)).map((f) => f.label.toLowerCase()).join(' + ');
   const isSaved = !!(saved && plan.result && JSON.stringify(saved.plan?.result) === JSON.stringify(plan.result));
 
@@ -156,13 +160,16 @@ export default function ResultsPage() {
                   <h2 className={styles.listTitle}>{filters.length ? 'Filtered' : 'Recommended'}</h2>
                   {showFilters && <FilterBar active={filters} onToggle={toggleFilter} />}
                 </div>
+                {result.few_budget_matches && (
+                  <p className={styles.filterNote}>Few plants fit this budget here. Try a higher budget to see more options.</p>
+                )}
                 {result.few_purpose_matches && (
                   <p className={styles.filterNote}>Few plants match your purpose here; the last ones are the next best.</p>
                 )}
                 {filters.length > 0 && (
                   <p className={styles.filterNote} aria-live="polite">
                     {shown.length
-                      ? `${shown.length} of your ${plural(recommendations.length, 'plant')} ${shown.length === 1 ? 'is' : 'are'} ${filterWords}.`
+                      ? `${shown.length} of your ${plural(listed.length, 'plant')} ${shown.length === 1 ? 'is' : 'are'} ${filterWords}.`
                       : `None of your plants are ${filterWords}. Remove a filter to see them all.`}
                   </p>
                 )}
@@ -171,6 +178,13 @@ export default function ResultsPage() {
                     <PlantCard key={p.scientific_name} plant={p} rank={i} />
                   ))}
                 </div>
+                {moreOptions.length > 0 && (
+                  <div className={styles.moreRow}>
+                    <Button variant="secondary" icon={showMore ? 'chevronDown' : 'arrowRight'} aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>
+                      {showMore ? 'Show fewer options' : `Show ${moreOptions.length} more options`}
+                    </Button>
+                  </div>
+                )}
               </>
             ) : (
               <Notice tone="warning" title="None of the plants passed every safety and survival check">

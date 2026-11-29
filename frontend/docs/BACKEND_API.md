@@ -62,7 +62,7 @@ How the questions map to these values (`src/constants/questions.js`):
 | Care | Low → `rarely`, Medium → `few_times_week`, High → `daily` |
 | Main purpose | Shade → `shade`, Flowers → `ornamental`, Fruit → `fruit`, Hedge → `ornamental`, Greenery → `carbon` |
 | Children or animals | Yes → `1`, No → `0` |
-| Budget (optional) | `under_500`, `500_2000`, `any` or `null` (the backend does not use it yet) |
+| Budget (optional) | `under_500` (keeps plants usually under Rs 500), `500_2000` (up to Rs 2,000), `any` or `null` (no filter). A filter only, applied after the safety checks; never used by the model |
 
 Response fields the app reads:
 
@@ -74,6 +74,8 @@ Response fields the app reads:
   "site_salinity": 1,
   "ranking_method": "purpose + XGBoost ranking (rule score tie-break)",
   "few_purpose_matches": false,
+  "few_budget_matches": false,
+  "budget": null,
   "recommendations": [
     {
       "scientific_name": "Phoenix dactylifera",
@@ -82,6 +84,8 @@ Response fields the app reads:
       "score": 100,
       "raw_score": 107.6,
       "purpose_match": true,
+      "size_class": "large_tree", "typical_height_m": 20,
+      "price_band": "high", "typical_sapling_price_pkr": "2,000-6,000",
       "sub": { "salt": 1, "water": 1, "temp": 1, "ph": 0.7, "texture": 1, "drainage": 1, "fertility": 1, "space": 1, "care": 0.7, "purpose": 1, "pollution": 0.7 },
       "traits": { "native": 1, "water_need": 1, "low_maintenance": 0, "urban_heat_tolerant": null, "proven_in_karachi": 1,
                   "purpose_shade": 1, "purpose_fruit": 1, "purpose_ornamental": 0, "form": ["tree", "evergreen"], "guide_note": "…" },
@@ -96,7 +100,12 @@ Response fields the app reads:
       }
     }
   ],
-  "excluded": [{ "scientific_name": "Conocarpus erectus", "common_name": "Buttonwood", "code": "do_not_plant", "reason": "…" }]
+  "more_options": [ "… the next 6 plants, same fields …" ],
+  "excluded": [
+    { "scientific_name": "Conocarpus erectus", "common_name": "Buttonwood", "code": "do_not_plant", "reason": "…" },
+    { "scientific_name": "Mangifera indica", "common_name": "Mango", "code": "size", "reason": "space: grows to about 20 m, too big for a pot/balcony" },
+    { "scientific_name": "Roystonea regia", "common_name": "Royal palm", "code": "budget", "reason": "Above your budget (usually Rs 3,000-8,000)" }
+  ]
 }
 ```
 
@@ -107,6 +116,10 @@ How the app displays them (`recommendationMapper.js`):
 | `probability` | Score ring (× 100); "Model: 98.0% likely to be one of the best plants for your answers" when `source` is `model` (the model predicts membership of the top 6) |
 | `score` | "Rule score 100/100" (capped for display; `raw_score` is the uncapped score used for ranking, not shown) |
 | `purpose_match` | `false` only when fewer than 6 plants serving the chosen purpose are eligible: the card gets an "Other purpose" tag and a note |
+| `typical_sapling_price_pkr` | "Usually Rs 200–500 for a sapling" + "Indicative Karachi/online nursery price, Nov 2026" in the card's buy section |
+| `more_options` | "Show 6 more options" button under the list (same card) |
+| `few_budget_matches` | Line above the list: "Few plants fit this budget here. Try a higher budget to see more options." |
+| `excluded[].code` `size` / `budget` | The backend's reason ("Grows to about 20 m, too big for a pot/balcony", "Above your budget (usually Rs …)") |
 | `few_purpose_matches` | Line above the list: "Few plants match your purpose here; the last ones are the next best." |
 | `sub` | Bars in "Why this score" |
 | `traits` | Tags (Native, Water 1×/week, Low care, Heat tolerant, Proven in Karachi), the one-line summary, the filter chips, and the tree/shrub icon |

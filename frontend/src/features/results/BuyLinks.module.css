@@ -13,6 +13,20 @@
   color: var(--color-muted);
 }
 
+.price {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text, inherit);
+}
+
+.priceNote {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  color: var(--color-subtle);
+}
+
 .links {
   list-style: none;
   margin: var(--space-2) 0 0;

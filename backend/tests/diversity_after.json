@@ -2,78 +2,181 @@
   "label": "after",
   "date": "2026-11-29",
   "ranking_method": "purpose + XGBoost ranking (rule score tie-break)",
-  "runs": 22464,
+  "budget_supported": true,
+  "runs": 112320,
+  "budget_runs": 224640,
   "sources": {
-    "model": 22464
+    "model": 112320
   },
   "purpose_match": {
-    "shade": 1,
-    "ornamental": 0.9049145299145299,
-    "fruit": 1,
-    "carbon": 0.7767094017094017
+    "shade": 0.9521072796934866,
+    "ornamental": 0.726790450928382,
+    "fruit": 0.6944444444444444,
+    "carbon": 0.31262894193928675
   },
   "purpose_match_when_6_eligible": {
-    "shade": 1,
+    "shade": 0.9953703703703703,
     "ornamental": 1,
-    "fruit": 1,
+    "fruit": 0.9155906264945003,
     "carbon": 1
   },
-  "runs_with_6_matching_eligible": {
-    "shade": 1,
-    "ornamental": 0.7307692307692307,
-    "fruit": 1,
-    "carbon": 0.3311965811965812
+  "avg_overlap_between_purposes": 2.76809710351377,
+  "avg_overlap_by_space": {
+    "small": 3.2174323361823363,
+    "medium": 2.86116452991453,
+    "large": 2.2256944444444446
   },
-  "avg_overlap_between_purposes": 1.1422127255460588,
-  "all_six_probability_ge_0999": 0,
-  "distinct_top6_lists": 82,
+  "never_in_top6_or_more_options": [
+    "male bamboo (Dendrocalamus strictus)",
+    "Bakain (Melia azedarach)",
+    "Indian rubber tree (Ficus elastica)",
+    "she oak (Casuarina equisetifolia)",
+    "kapok (Ceiba pentandra)",
+    "hoop pine (Araucaria cunninghamii)",
+    "gum arabic (Senegalia senegal)",
+    "E.g. wild pistachio etc (Pistacia integerrima)",
+    "White fig / Pilkhan (Ficus virens)",
+    "Port Jackson fig (Ficus rubiginosa)",
+    "Gular / Cluster fig (Ficus racemosa)",
+    "Weeping fig (Ficus benjamina)",
+    "Fernandoa / Marodphali (Fernandoa adenophylla)",
+    "Fiddle-leaf fig (Ficus lyrata)",
+    "Willow oak (Quercus phellos)"
+  ],
+  "change_rate": {
+    "water": 0.5487891737891738,
+    "space": 0.9541399572649573,
+    "care": 0.1720352564102564,
+    "purpose": 0.7513770180436847
+  },
+  "never_recommended": [
+    "male bamboo (Dendrocalamus strictus)",
+    "Banyan / Barh (Ficus benghalensis)",
+    "Moringa (Moringa oleifera)",
+    "leucaena (Leucaena leucocephala)",
+    "Bakain (Melia azedarach)",
+    "Peltophorum pterocarpum (Peltophorum pterocarpum)",
+    "Indian rubber tree (Ficus elastica)",
+    "Jungle Jalebi (Pithecellobium dulce)",
+    "Amaltas (Cassia fistula)",
+    "she oak (Casuarina equisetifolia)",
+    "Mango (Mangifera indica)",
+    "kapok (Ceiba pentandra)",
+    "hoop pine (Araucaria cunninghamii)",
+    "bael (Aegle marmelos)",
+    "flame-of-the-forest (Butea monosperma)",
+    "Euphorbia tirucalli (Euphorbia tirucalli)",
+    "gum arabic (Senegalia senegal)",
+    "E.g. wild pistachio etc (Pistacia integerrima)",
+    "White fig / Pilkhan (Ficus virens)",
+    "Silk tree (Albizia julibrissin)",
+    "Port Jackson fig (Ficus rubiginosa)",
+    "Gular / Cluster fig (Ficus racemosa)",
+    "False ashoka / Ashok (Polyalthia longifolia)",
+    "Weeping fig (Ficus benjamina)",
+    "Chinese fan palm (Livistona chinensis)",
+    "Mock bodhi tree (Ficus rumphii)",
+    "Indian cork tree / Akash neem (Millingtonia hortensis)",
+    "Fernandoa / Marodphali (Fernandoa adenophylla)",
+    "Dahipalas (Cordia macleodii)",
+    "Ashoka (true) (Saraca asoca)",
+    "Fiddle-leaf fig (Ficus lyrata)",
+    "Willow oak (Quercus phellos)"
+  ],
+  "never_recommended_but_eligible": [
+    "male bamboo (Dendrocalamus strictus)",
+    "Banyan / Barh (Ficus benghalensis)",
+    "Moringa (Moringa oleifera)",
+    "leucaena (Leucaena leucocephala)",
+    "Bakain (Melia azedarach)",
+    "Peltophorum pterocarpum (Peltophorum pterocarpum)",
+    "Indian rubber tree (Ficus elastica)",
+    "Jungle Jalebi (Pithecellobium dulce)",
+    "Amaltas (Cassia fistula)",
+    "she oak (Casuarina equisetifolia)",
+    "Mango (Mangifera indica)",
+    "kapok (Ceiba pentandra)",
+    "hoop pine (Araucaria cunninghamii)",
+    "bael (Aegle marmelos)",
+    "flame-of-the-forest (Butea monosperma)",
+    "Euphorbia tirucalli (Euphorbia tirucalli)",
+    "gum arabic (Senegalia senegal)",
+    "E.g. wild pistachio etc (Pistacia integerrima)",
+    "White fig / Pilkhan (Ficus virens)",
+    "Silk tree (Albizia julibrissin)",
+    "Port Jackson fig (Ficus rubiginosa)",
+    "Gular / Cluster fig (Ficus racemosa)",
+    "False ashoka / Ashok (Polyalthia longifolia)",
+    "Weeping fig (Ficus benjamina)",
+    "Chinese fan palm (Livistona chinensis)",
+    "Mock bodhi tree (Ficus rumphii)",
+    "Indian cork tree / Akash neem (Millingtonia hortensis)",
+    "Fernandoa / Marodphali (Fernandoa adenophylla)",
+    "Dahipalas (Cordia macleodii)",
+    "Ashoka (true) (Saraca asoca)",
+    "Fiddle-leaf fig (Ficus lyrata)",
+    "Willow oak (Quercus phellos)"
+  ],
+  "never_eligible": [],
+  "share_of_eligible_plants_recommended": 0.6049382716049383,
+  "distinct_top6_lists": 455,
   "top10": [
     {
-      "plant": "date palm (Phoenix dactylifera)",
-      "share": 0.5816862535612536
+      "plant": "Gondi / Cordia sinensis (Cordia gharaf)",
+      "share": 0.7224537037037037
     },
     {
       "plant": "Wild almond / Pilu / Bada Pilu (Salvadora oleoides)",
-      "share": 0.5372596153846154
+      "share": 0.7059116809116809
     },
     {
-      "plant": "Gondi / Cordia sinensis (Cordia gharaf)",
-      "share": 0.4844195156695157
+      "plant": "Pink trumpet tree (Tabebuia heterophylla)",
+      "share": 0.38612001424501424
     },
     {
-      "plant": "ber (Ziziphus mauritiana)",
-      "share": 0.4232104700854701
+      "plant": "Portia Tree / Sea Hibiscus (Thespesia populnea)",
+      "share": 0.28427706552706555
     },
     {
-      "plant": "Jamun (Syzygium cumini)",
-      "share": 0.3508725071225071
+      "plant": "common oleander (Nerium oleander)",
+      "share": 0.25951745014245015
     },
     {
-      "plant": "Lasoora (Cordia myxa)",
-      "share": 0.2828970797720798
+      "plant": "tooth brush tree (Salvadora persica)",
+      "share": 0.25271545584045585
     },
     {
-      "plant": "Neem (Azadirachta indica)",
-      "share": 0.25792378917378916
-    },
-    {
-      "plant": "Mexican fan palm (Washingtonia robusta)",
-      "share": 0.25614316239316237
+      "plant": "Frash (Tamarix aphylla)",
+      "share": 0.2481125356125356
     },
     {
       "plant": "Rohida / Desert teak (Tecomella undulata)",
-      "share": 0.25
+      "share": 0.24265491452991453
     },
     {
-      "plant": "Corky coral tree (Erythrina suberosa)",
-      "share": 0.25
+      "plant": "date palm (Phoenix dactylifera)",
+      "share": 0.23409009971509973
+    },
+    {
+      "plant": "Mexican fan palm (Washingtonia robusta)",
+      "share": 0.17586360398860398
     }
   ],
-  "max_share_non_saline": {
-    "plant": "ber (Ziziphus mauritiana)",
-    "share": 0.4815917107583774,
-    "runs": 9072
+  "fruit_nonsaline_water5": {
+    "list": "Salvadora oleoides, Ziziphus nummularia, Punica granatum, Psidium guajava, Capparis decidua, Morus nigra",
+    "share": 0.05291005291005291,
+    "distinct": 209,
+    "runs": 1512
   },
+  "ornamental_nonsaline_water5": {
+    "list": "Tecomella undulata, Erythrina suberosa, Parkinsonia aculeata, Tabebuia heterophylla, Thespesia populnea, Cordia sebestena",
+    "share": 0.07341269841269842,
+    "distinct": 125,
+    "runs": 1512
+  },
+  "size_mismatches": 0,
+  "over_budget": 0,
+  "few_budget_matches_share": 0.17777777777777778,
   "unsafe_recommendations": 0,
-  "seconds": 36
+  "seconds": 430
 }

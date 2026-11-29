@@ -89,7 +89,7 @@ export default function PlantCard({ plant, rank }) {
           </div>
         )}
       </details>
-      <BuyLinks buy={plant.buy} />
+      <BuyLinks buy={plant.buy} price={plant.price} />
     </article>
   );
 }

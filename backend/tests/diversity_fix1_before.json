@@ -1,0 +1,79 @@
+{
+  "label": "before",
+  "date": "2026-11-29",
+  "ranking_method": "model probability (score capped at 100), ties by list order",
+  "runs": 22464,
+  "sources": {
+    "model": 22464
+  },
+  "purpose_match": {
+    "shade": 1,
+    "ornamental": 0.20782882241215575,
+    "fruit": 0.7985517568850902,
+    "carbon": 0.23237179487179488
+  },
+  "purpose_match_when_6_eligible": {
+    "shade": 1,
+    "ornamental": 0.250446718648473,
+    "fruit": 0.7985517568850902,
+    "carbon": 0.2413978494623656
+  },
+  "runs_with_6_matching_eligible": {
+    "shade": 1,
+    "ornamental": 0.7307692307692307,
+    "fruit": 1,
+    "carbon": 0.3311965811965812
+  },
+  "avg_overlap_between_purposes": 3.488277540360874,
+  "all_six_probability_ge_0999": 1,
+  "distinct_top6_lists": 171,
+  "top10": [
+    {
+      "plant": "date palm (Phoenix dactylifera)",
+      "share": 0.967948717948718
+    },
+    {
+      "plant": "ber (Ziziphus mauritiana)",
+      "share": 0.7371794871794872
+    },
+    {
+      "plant": "Tropical almond (Terminalia catappa)",
+      "share": 0.5300925925925926
+    },
+    {
+      "plant": "Jamun (Syzygium cumini)",
+      "share": 0.5213230056980057
+    },
+    {
+      "plant": "Wild almond / Pilu / Bada Pilu (Salvadora oleoides)",
+      "share": 0.5051638176638177
+    },
+    {
+      "plant": "Neem (Azadirachta indica)",
+      "share": 0.43491809116809116
+    },
+    {
+      "plant": "Gondi / Cordia sinensis (Cordia gharaf)",
+      "share": 0.34642094017094016
+    },
+    {
+      "plant": "Siris / Lebbeck (Albizia lebbeck)",
+      "share": 0.34610933048433046
+    },
+    {
+      "plant": "tooth brush tree (Salvadora persica)",
+      "share": 0.281517094017094
+    },
+    {
+      "plant": "Lasoora (Cordia myxa)",
+      "share": 0.21371972934472935
+    }
+  ],
+  "max_share_non_saline": {
+    "plant": "Tropical almond (Terminalia catappa)",
+    "share": 0.9399250440917107,
+    "runs": 9072
+  },
+  "unsafe_recommendations": 0,
+  "seconds": 33
+}

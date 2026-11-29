@@ -71,10 +71,8 @@ router.get('/model/info', (_req, res) => {
 // "Where to buy in Karachi" for each top-6 plant (display only: added after ranking, never a model input).
 // Excluded plants get no buy links, and buyInfo() returns null for do_not_plant species.
 function withBuyLinks(result) {
-  return {
-    ...result,
-    recommendations: result.recommendations.map((p) => ({ ...p, buy: nurseryLinks.buyInfo(p.scientific_name, p.common_name) })),
-  };
+  const add = (list) => (list || []).map((p) => ({ ...p, buy: nurseryLinks.buyInfo(p.scientific_name, p.common_name) }));
+  return { ...result, recommendations: add(result.recommendations), more_options: add(result.more_options) };
 }
 
 // 6. POST /api/recommend
