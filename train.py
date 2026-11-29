@@ -1,5 +1,9 @@
 """
-Plantify Karachi - Model Training Script (v2.6)
+Plantify Karachi - Model Training Script (v2.7)
+
+v2.7: dataset v2.7 (checked pH ranges, pH floor for plants proven in Karachi, x0.95 for low-confidence traits,
+shrubs not a shade match, top-6 label = what the app shows: suitable plants only, other purposes added when
+fewer than 3 match). The backend-ranking overlap below follows the same rule with the model's probabilities.
 
 v2.6: dataset v2.6 (size filter, sub.space, bonuses 2/2/1, one plant per genus in the top-6 label, two
 size features: 68 columns). Random Forest is trained again next to XGBoost for the comparison; XGBoost is
@@ -65,6 +69,7 @@ def main():
     # ==============================================================================
     # Dataset path resolution
     candidates = [
+        "training_dataset/training_data/plantify_dataset_v2.7",
         "training_dataset/training_data/plantify_dataset_v2.6",
         "training_dataset/training_data/plantify_dataset_v2.5",
         "training_dataset/training_data/plantify_dataset_v2.4",
@@ -246,26 +251,35 @@ def main():
             "scenarios_with_6_or_more_p_ge_0999": float(
                 (test_df.assign(hi=y_prob >= 0.999).groupby("scenario_id")["hi"].sum() >= 6).mean()),
         }
-        # Top-6 overlap of the backend's ranking: purpose match first, then probability, then raw score,
-        # one plant per genus (filled with skipped plants only if there are not enough genera).
+        # Top-6 overlap of the backend's ranking (hybridEngine.rankEligible): suitable plants (score >= 70)
+        # that serve the purpose, ordered by model probability then raw score, one per genus; fewer than 3
+        # matches -> other suitable plants added; none suitable -> best eligible plants.
         if "raw_score" in test_df:
             t = test_df.assign(genus=test_df["scientific_name"].str.split(" ").str[0]).sort_values(
                 ["scenario_id", "purpose_match", "prob", "raw_score", "scientific_name"],
                 ascending=[True, False, False, False, True], kind="mergesort")
-            # only plants that pass the hard filters (removed rows have raw_score 0) and serve the purpose
-            t = t[(t.raw_score > 0) & (t.purpose_match == 1)]
-            genus_rule = schema.get("top6_rule", "genus") == "genus" or "min_space_rank" in t
+            t = t[t.raw_score > 0]  # passed the hard filters (removed rows have raw_score 0)
+
+            def genus_pick(rows, n, seen=()):
+                seen, picked, skipped = set(seen), [], []
+                for r in rows:
+                    if len(picked) < n and r.genus not in seen:
+                        picked.append(r); seen.add(r.genus)
+                    else:
+                        skipped.append(r)
+                return picked + skipped[:max(0, n - len(picked))]
+
             hits = []
             for _, g in t.groupby("scenario_id", sort=False):
-                picked, skipped, seen = [], [], set()
-                for r in g.itertuples(index=False):
-                    key = r.genus if genus_rule else r.scientific_name
-                    if len(picked) < 6 and key not in seen:
-                        picked.append(r.top6); seen.add(key)
-                    else:
-                        skipped.append(r.top6)
-                chosen = picked + skipped[:6 - len(picked)]
-                hits.append(sum(chosen) / max(1, sum(g.top6)))
+                rows = list(g.itertuples(index=False))
+                suitable = [r for r in rows if r.raw_score >= 70]
+                matching = [r for r in suitable if r.purpose_match == 1]
+                chosen = genus_pick(matching, 6)
+                if len(matching) < 3:
+                    chosen += genus_pick([r for r in suitable if r.purpose_match == 0], 6 - len(chosen), [r.genus for r in chosen])
+                if not chosen:
+                    chosen = genus_pick(rows, 6)
+                hits.append(sum(r.top6 for r in chosen) / max(1, g.top6.sum()))
             spread["backend_ranking_top6_overlap"] = float(np.mean(hits))
         print("Probability spread / ranking:", json.dumps(spread, indent=2))
 

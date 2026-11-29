@@ -44,7 +44,9 @@ function buildFeatureVector(site, userFeatures, plant) {
   for (const col of schema.plant_features) {
     if (col === 'purpose_match') {
       const p = userFeatures.purpose;
-      rowMap[col] = p === 'any' || Number(plant[`purpose_${p}`]) === 1 ? 1 : 0;
+      // Same rule as hybridEngine.purposeMatch: shrubs are not a shade match.
+      const shrubShade = p === 'shade' && plant.size_class === 'shrub';
+      rowMap[col] = !shrubShade && (p === 'any' || Number(plant[`purpose_${p}`]) === 1) ? 1 : 0;
     } else {
       rowMap[col] = isMissing(plant[col]) ? MISSING_VALUE : Number(plant[col]);
     }

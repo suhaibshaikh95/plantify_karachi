@@ -104,14 +104,16 @@ function plantView(p, source) {
   const t = p.traits || {};
   const prob = typeof p.probability === 'number' ? p.probability : null;
   const notes = [];
-  if (source === 'model' && prob !== null) notes.push(`Model: ${(prob * 100).toFixed(1)}% likely to be one of the best plants for your answers.`);
-  if (p.purpose_match === false) notes.push('Does not serve the purpose you chose; shown because few plants that do can grow here.');
-  if (typeof p.score === 'number') notes.push(`Rule score ${p.score}/100.`);
+  // The big number is the rule (suitability) score; the model only orders plants, so its probability
+  // ("chance of being in the top 6") is shown here as rank confidence, not as suitability.
+  if (source === 'model' && prob !== null) notes.push(`Model rank confidence: ${Math.round(prob * 100)}%.`);
+  if (p.estimated_traits) notes.push('Some traits are estimated, so this score is reduced slightly (×0.95).');
+  if (p.purpose_match === false) notes.push('Does not serve the purpose you chose, but grows well here.');
   return {
     scientific_name: p.scientific_name,
     common_name: p.common_name || p.scientific_name,
     form: formOf(p),
-    score: prob !== null ? Math.round(prob * 100) : Math.round(p.score ?? 0),
+    score: Math.round(p.score ?? 0),
     summary: summaryOf(t),
     tags: p.purpose_match === false ? [...tagsOf(t), 'Other purpose'] : tagsOf(t),
     traits: filterTraitsOf(t),
@@ -184,6 +186,9 @@ export function toResultsView(res) {
     ranked_by: rankedBy(res),
     few_purpose_matches: Boolean(res.few_purpose_matches),
     purpose_match_count: typeof res.purpose_match_count === 'number' ? res.purpose_match_count : null,
+    other_purpose_fill: Boolean(res.other_purpose_fill),
+    below_suitable: Boolean(res.below_suitable),
+    budget_relaxed: Boolean(res.budget_relaxed),
     few_budget_matches: Boolean(res.few_budget_matches),
     recommendations: (res.recommendations || []).map((p) => plantView(p, res.source)),
     more_options: (res.more_options || []).map((p) => plantView(p, res.source)),

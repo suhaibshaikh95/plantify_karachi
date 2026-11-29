@@ -38,6 +38,7 @@ backend/
 │   ├── build_knowledge.js         # npm run build:knowledge (chat passages + FAISS index)
 │   ├── diversity_check.js         # npm run check:diversity (112,320 recommendations, before/after report)
 │   ├── merge_plant_sizes.js       # Copies plant_size_classes.csv into plants.json
+│   ├── merge_plant_ph.js          # Copies the checked pH ranges (plant_ph_updates.csv) into plants.json
 │   └── eval_chat.js               # Asks the running API 20 fixed questions; saves tests/chat_eval_results.md
 ├── tests/
 │   ├── chat.test.js               # node:test tests of the chat service with a mocked Gemini
@@ -53,20 +54,21 @@ backend/
     │   ├── photos.json            # Photo manifest mapping scientific_name -> image, artist, license
     │   ├── plant_nursery_links.csv # Up to 3 Karachi nursery / online shop links per plant (checked 28 Nov 2026)
     │   ├── plant_size_classes.csv # Typical height, size class and min_space per plant (source; merged into plants.json)
+    │   ├── plant_ph_updates.csv   # pH ranges re-checked against sources (before/after + source), v2.7
     │   ├── plant_price_bands.csv  # Price band and usual sapling price per plant (budget filter, Nov 2026)
     │   └── photos/                # 85 Creative Commons .jpg images served at /static/photos
     ├── knowledge/                 # Chat assistant knowledge base (RAG)
     │   ├── karachi_planting_guide.md  # Supervisor's planting guide (plain-language version)
     │   ├── Karachi-Planting-Guide.pdf # Original PDF (not used by the index)
     │   ├── project_faq.md         # "How Plantify works" Q&A, written from the project's own docs
-    │   ├── passages.jsonl         # 214 passages: 85 plants, 104 sites, 12 guide, 13 FAQ (generated)
+    │   ├── passages.jsonl         # 215 passages: 85 plants, 104 sites, 12 guide, 14 FAQ (generated)
     │   ├── index.faiss            # FAISS IndexFlatIP of BGE-small embeddings, one row per passage (generated)
     │   └── index_meta.json        # Model name, dimension, counts, build time (generated)
     └── model/
         ├── schema.json            # Source of truth for feature groups & categorical columns
         ├── feature_columns.json   # Exact 68-column order expected by the model
         ├── metrics.json           # Evaluation metrics (accuracy, F1, ROC-AUC, top-6 overlap, probability spread)
-        ├── plantify_model.joblib  # Trained XGBoost classifier (v2.6, target `top6`)
+        ├── plantify_model.joblib  # Trained XGBoost classifier (v2.7, target `top6`)
         └── plantify_model.json    # Same model in XGBoost's own format (loaded first: no version warning, no scikit-learn)
 ```
 
@@ -166,23 +168,34 @@ medium = small yard up to medium trees, large = any). Reason: `space: grows to a
 pot/balcony`, code `size`. Then the optional **budget** filter (`priceBands.js`, code `budget`). Stage 2
 orders the rest (`rankEligible` in `hybridEngine.js`) and never uses the plant's position in `plants.json`:
 
-1. only plants that serve the chosen purpose (`purpose_match`; purpose "any" matches every plant). The top 6
-   is never padded with other plants: if only N plants match, it has N (`purpose_match_count`,
-   `few_purpose_matches`; the app says "Only N plants suit this purpose at your site");
+1. only **suitable** plants (rule score ≥ 70) are shown, and plants that serve the chosen purpose come first
+   (`purpose_match`; purpose "any" matches every plant; v2.7: shrubs are not a shade match). 3-5 matches: the
+   list is shorter, not padded ("Only N plants suit this purpose at your site"). Fewer than 3 matches: the
+   best suitable plants for other purposes are added up to 6 with `purpose_match: false`
+   (`other_purpose_fill`; the app shows them under "No exact match for your purpose here: these will still
+   grow well"). No suitable plant at all: the best plants that passed the filters (`below_suitable`), so
+   the list is never empty while any plant is safe;
 2. the XGBoost probability (the model is trained on the `top6` label, `schema.json` target `top6`);
 3. the uncapped `raw_score` (weighted sub-scores + bonuses), then the scientific name;
 4. at most one plant per genus in the top 6 (e.g. not both Salvadora species); only if there are not
    enough genera do the best skipped matching plants fill the 6. `more_options` = ALL other matching plants
    with a rule score of at least 70, in the same order (the app's "+ N more plants that can grow here").
 
-Rule score (v2.6): `sub.space` is 1.0 when the plant's `min_space` equals the user's space and 0.8 when
-the plant is smaller than the space allows. Bonuses are tie-breakers: native +2, guide good +2, proven in
-Karachi +1 (they were +5/+5/+3 and decided the order among good plants).
+Rule score (v2.6/v2.7): `sub.space` is 1.0 when the plant's `min_space` equals the user's space and 0.8
+when the plant is smaller than the space allows. Bonuses are tie-breakers: native +2, guide good +2, proven
+in Karachi +1. v2.7: plants proven in Karachi get a pH sub-score of at least 0.8; plants with
+`trait_confidence` "low" get score × 0.95 (`estimated_traits: true`). pH ranges of common species were
+re-checked against sources (`assets/data/plant_ph_updates.csv`, applied by `scripts/merge_plant_ph.js`;
+each plant has `ph_source`).
+
+The card's big number is the rule score (`score`, label "Suitability"). The model's `probability` is the
+chance of being in the top 6, so the app shows it only inside "Why this score" as "Model rank confidence".
 
 Without the model (offline) or with an older model trained on `suitable`, the order is purpose match,
 `raw_score`, then probability. `ranking_method` says which: `purpose + XGBoost ranking (rule score
 tie-break)`, `rules+purpose (model tie-break)` or `rules+purpose (model offline)`. If a budget leaves fewer than 6 plants,
-`few_budget_matches` is `true`.
+`few_budget_matches` is `true`; if it leaves none, the 3 cheapest suitable plants are shown instead
+(`budget_relaxed: true`, "Nothing fits this budget here; the cheapest suitable options are:").
 
 **Budget** (`budget`: `under_500` keeps price band low, `500_2000` low + medium, `any`/null no filter) is a
 filter only: it is never a model feature and is not in the training data. Each plant in the response has
@@ -192,19 +205,21 @@ the CSV the budget filter is skipped.
 `npm run check:diversity` runs 112,320 recommendations (104 sites x water 1/2/3/5/7 x space x care x
 4 purposes x children x salt signs none/crust/three) without a budget and again for each budget, and
 writes `tests/diversity_results.md` (before vs after; the first fix is in `diversity_results_fix1.md`).
-After v2.6: changing only the space changes the list in 84% of cases (was 10%), purpose match 100%,
-average overlap between two purposes 0.41 of 6 (was 2.34), 0 plants too big for the space, 0 above the
-budget, 0 banned or poisonous, and every one of the 81 allowed plants appears in the top 6 or the "more
-plants" list at least once. One target is not met, for a reason in the rules rather than a bug: 32 of the
-81 allowed plants never reach the top 6 (target < 25); 9 of them are Ficus species, of which at most one
-can be in a top 6, and most others are shade trees in the largest, most crowded group.
+After v2.7 (`tests/diversity_results.md`; earlier runs in `diversity_results_fix1.md` and `_fix2.md`):
+0 empty lists (was 11.2%), 0 cards below 70, Neem in 66% of non-saline shade lists on a yard or open land
+(was 0.5%), 0 shrubs counted as shade, 0 plants too big for the space, 0 above the budget, 0 banned or
+poisonous, purpose match 100% when 6 matching plants are eligible, space changes the list in 93% of cases.
+Not met: 29 of 81 allowed plants never reach the top 6 (target < 25; 9 are Ficus, at most one per list),
+and the average overlap between purposes is 2.04 of 6 (target ≤ 2): when fewer than 3 plants match, the
+same good plants for other purposes are added, which the grid's "carbon" purpose triggers often (the app
+now sends Greenery as "any").
 
 The model is retrained with `python train.py` from the repository root (dataset
-`training_dataset/training_data/plantify_dataset_v2.6`, whose `scripts/generate_training_data_v26.py`
+`training_dataset/training_data/plantify_dataset_v2.7`, whose `scripts/generate_training_data_v27.py`
 applies the same filters, scores and top-6 rule as `hybridEngine.js`; 20,000 sampled rows were checked
-to give identical removals and raw scores). It trains Random Forest and XGBoost; the backend uses XGBoost.
+to give identical removals and raw scores, and 400 scenarios the same top 6). It trains Random Forest and XGBoost; the backend uses XGBoost.
 Copy `plantify_model.joblib`, `plantify_model.json`, `metrics.json`, `schema.json` and
-`feature_columns.json` from `training_dataset/outputs/outputs_v2.6/` to `assets/model/`. After editing
+`feature_columns.json` from `training_dataset/outputs/outputs_v2.7/` to `assets/model/`. After editing
 `plant_size_classes.csv`, run `node scripts/merge_plant_sizes.js` (copies sizes into `plants.json`).
 
 ### Backup models (Groq)

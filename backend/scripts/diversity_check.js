@@ -69,6 +69,12 @@ async function main() {
   let unsafe = 0;
   let sizeMismatch = 0;
   let overBudget = 0;
+  let budgetRelaxed = 0; // runs where nothing fit the budget and the 3 cheapest suitable plants were shown
+  let emptyRuns = 0;
+  let allRuns = 0;
+  let lowScoreCards = 0; // cards (top 6 + more) whose rule score is below 70
+  let shrubShade = 0; // shrubs counted as a shade match
+  const neem = { hit: 0, runs: 0 }; // Neem in the top 6: non-saline shade, medium/large space, no budget
   let budgetRuns = 0;
   let fewBudget = 0;
   let overlapSum = 0;
@@ -91,13 +97,20 @@ async function main() {
                   const top = res.recommendations.map((r) => r.scientific_name);
 
                   // Checks on every run (all budgets)
+                  allRuns += 1;
+                  if (!top.length) emptyRuns += 1;
+                  if (res.budget_relaxed) budgetRelaxed += 1;
+                  for (const r of [...res.recommendations, ...(res.more_options || [])]) {
+                    if (typeof r.score === 'number' && r.score < 70) lowScoreCards += 1;
+                    if (purpose === 'shade' && r.purpose_match !== false && sizeOf.get(r.scientific_name)?.size_class === 'shrub') shrubShade += 1;
+                  }
                   for (const n of top) {
                     const p = store.plantsBySciName.get(n);
                     if (Number(p.do_not_plant) === 1 || (children_or_animals && Number(p.poisonous) === 1)) unsafe += 1;
                     const min = sizeOf.get(n)?.min_space;
                     if (min && SPACE_RANK[min] > SPACE_RANK[space]) sizeMismatch += 1;
                     const band = priceOf.get(n)?.price_band;
-                    if (budget && band && !BUDGET_ALLOWED[budget].includes(band)) overBudget += 1;
+                    if (budget && band && !BUDGET_ALLOWED[budget].includes(band) && !res.budget_relaxed) overBudget += 1;
                   }
                   if (budget) {
                     budgetRuns += 1;
@@ -106,6 +119,10 @@ async function main() {
                   }
 
                   runs += 1;
+                  if (purpose === 'shade' && space !== 'small' && saltName === 'none' && Number(site.site_salinity_default) === 0) {
+                    neem.runs += 1;
+                    if (top.includes('Azadirachta indica')) neem.hit += 1;
+                  }
                   sources[res.source] = (sources[res.source] || 0) + 1;
                   byPurpose[purpose] = top;
                   tops.set([site.site_id, water_days, space, care, purpose, children_or_animals, saltName].join('|'), [...top].sort().join(', '));
@@ -197,6 +214,12 @@ async function main() {
     ornamental_nonsaline_water5: commonList(fruitOrn.ornamental),
     size_mismatches: sizeMismatch,
     over_budget: overBudget,
+    budget_relaxed_runs: budgetRelaxed,
+    empty_runs: emptyRuns,
+    all_runs: allRuns,
+    low_score_cards: lowScoreCards,
+    shrub_shade_matches: shrubShade,
+    neem_share_nonsaline_shade: neem.runs ? neem.hit / neem.runs : 0,
     few_budget_matches_share: budgetRuns ? fewBudget / budgetRuns : null,
     unsafe_recommendations: unsafe,
     seconds: Math.round((Date.now() - t0) / 1000),
@@ -226,8 +249,8 @@ function writeMarkdown() {
     '1/2/3/5/7 days x space small/medium/large x care rarely/few times a week/daily x purpose',
     'shade/ornamental/fruit/carbon x children 0/1 x salt signs none/crust/three signs = 112,320',
     'recommendations with no budget; the same grid runs again for each budget (under Rs 500, Rs 500–2,000).',
-    '**before** = after the first ranking fix (commit d77a622); **after** = size, bonus, genus and budget changes.',
-    'The first fix (purpose first, retrained model) is in `diversity_results_fix1.md`.',
+    '**before** = commit 1b39e48 (size, bonus, genus and budget changes); **after** = fix 3 (rule score on cards, no empty lists, pH data, shrubs not shade).',
+    'Earlier results: `diversity_results_fix1.md` (purpose first) and `diversity_results_fix2.md` (size, budget, genus).',
     '',
     `| | ${cols.map((c) => `**${c.label}** (${c.date})`).join(' | ')} |`,
     `|---|${cols.map(() => '---').join('|')}|`,
@@ -251,6 +274,11 @@ function writeMarkdown() {
     row('Ornamental, non-saline, water ≥ 5: most common top 6', (c) => `${pct(c.ornamental_nonsaline_water5.share)} of runs (${c.ornamental_nonsaline_water5.distinct} different lists)`),
     row('Plants too big for the space (medium/large tree for a pot, large tree for a yard)', (c) => String(c.size_mismatches)),
     row('Plants above the chosen budget', (c) => (c.budget_supported ? String(c.over_budget) : 'budget ignored')),
+    row('Runs where nothing fit the budget (3 cheapest suitable shown instead)', (c) => (c.budget_relaxed_runs === undefined ? '-' : c.budget_relaxed_runs.toLocaleString('en'))),
+    row('Runs with an **empty** list (all budgets)', (c) => (c.empty_runs === undefined ? '-' : `${c.empty_runs.toLocaleString('en')} (${pct(c.empty_runs / c.all_runs)})`)),
+    row('Cards with a rule score below 70', (c) => (c.low_score_cards === undefined ? '-' : c.low_score_cards.toLocaleString('en'))),
+    row('Shrubs counted as a shade match', (c) => (c.shrub_shade_matches === undefined ? '-' : c.shrub_shade_matches.toLocaleString('en'))),
+    row('Neem in the top 6 (non-saline shade, yard or open land)', (c) => (c.neem_share_nonsaline_shade === undefined ? '-' : pct(c.neem_share_nonsaline_shade))),
     row('Banned or (with children) poisonous plants', (c) => String(c.unsafe_recommendations)),
     '',
     ...cols.flatMap((c) => [
@@ -282,7 +310,11 @@ function writeMarkdown() {
       `- ${ok(rich.every((v) => v >= 0.8))}: purpose match ≥ 80% for every purpose when ≥ 6 matching plants are eligible`,
       `- ${ok(after.avg_overlap_between_purposes <= 2)}: average overlap between purposes ≤ 2 (${after.avg_overlap_between_purposes.toFixed(2)})`,
       `- ${ok(after.unsafe_recommendations === 0)}: no banned or poisonous plant recommended`,
-      `- ${ok(after.budget_supported && after.over_budget === 0)}: no plant above the chosen budget (${after.over_budget} in ${after.budget_runs.toLocaleString('en')} runs)`,
+      `- ${ok(after.budget_supported && after.over_budget === 0)}: no plant above the chosen budget (${after.over_budget} in ${after.budget_runs.toLocaleString('en')} runs; runs where nothing fit and the 3 cheapest were shown are reported above)`,
+      `- ${ok(after.empty_runs === 0)}: no run with an empty list (${after.empty_runs})`,
+      `- ${ok(after.low_score_cards === 0)}: no card with a rule score below 70 (${after.low_score_cards})`,
+      `- ${ok(after.neem_share_nonsaline_shade >= 0.5)}: Neem in the top 6 in ≥ 50% of non-saline shade runs on a yard or open land (${pct(after.neem_share_nonsaline_shade)})`,
+      `- ${ok(after.shrub_shade_matches === 0)}: no shrub counted as a shade match (${after.shrub_shade_matches})`,
       '',
     );
   }

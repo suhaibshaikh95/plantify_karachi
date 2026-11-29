@@ -60,7 +60,7 @@ How the questions map to these values (`src/constants/questions.js`):
 | Days you can water | 1, 2, 3, 5, 7 |
 | Space | Pot / balcony → `small`, Small yard → `medium`, Large open land → `large` |
 | Care | Low → `rarely`, Medium → `few_times_week`, High → `daily` |
-| Main purpose | Shade → `shade`, Flowers → `ornamental`, Fruit → `fruit`, Hedge → `ornamental`, Greenery → `carbon` |
+| Main purpose | Shade → `shade`, Flowers → `ornamental`, Fruit → `fruit`, Hedge → `ornamental`, Greenery → `any` (every plant gives greenery; `carbon` is still accepted by the API) |
 | Children or animals | Yes → `1`, No → `0` |
 | Budget (optional) | `under_500` (keeps plants usually under Rs 500), `500_2000` (up to Rs 2,000), `any` or `null` (no filter). A filter only, applied after the safety checks; never used by the model |
 
@@ -75,6 +75,9 @@ Response fields the app reads:
   "ranking_method": "purpose + XGBoost ranking (rule score tie-break)",
   "purpose_match_count": 14,
   "few_purpose_matches": false,
+  "other_purpose_fill": false,
+  "below_suitable": false,
+  "budget_relaxed": false,
   "few_budget_matches": false,
   "budget": null,
   "recommendations": [
@@ -85,6 +88,7 @@ Response fields the app reads:
       "score": 100,
       "raw_score": 107.6,
       "purpose_match": true,
+      "estimated_traits": false,
       "size_class": "large_tree", "typical_height_m": 20,
       "price_band": "high", "typical_sapling_price_pkr": "2,000-6,000",
       "sub": { "salt": 1, "water": 1, "temp": 1, "ph": 0.7, "texture": 1, "drainage": 1, "fertility": 1, "space": 1, "care": 0.7, "purpose": 1, "pollution": 0.7 },
@@ -114,9 +118,13 @@ How the app displays them (`recommendationMapper.js`):
 
 | Backend field | Shown as |
 |---|---|
-| `probability` | Score ring (× 100); "Model: 98.0% likely to be one of the best plants for your answers" when `source` is `model` (the model predicts membership of the top 6) |
-| `score` | "Rule score 100/100" (capped for display; `raw_score` is the uncapped score used for ranking, not shown) |
-| `purpose_match` | Always `true` now (only matching plants are returned); older responses with `false` get an "Other purpose" tag |
+| `score` | **Score ring** ("Suitability", the rule score 0–100; dark green 90+, light green 80–89, amber below 80). Only plants with 70+ are returned |
+| `probability` | Only in "Why this score": "Model rank confidence: 98%" (the model predicts membership of the top 6, not suitability) |
+| `estimated_traits` | "Some traits are estimated, so this score is reduced slightly (×0.95)." |
+| `raw_score` | Not shown (uncapped score used for ranking) |
+| `purpose_match`, `other_purpose_fill` | Plants with `false` (added when fewer than 3 plants match) are listed under "No exact match for your purpose here: these will still grow well" and get an "Other purpose" tag |
+| `below_suitable` | "No plant scores 70 or more here; these are the closest options." |
+| `budget_relaxed` | "Nothing fits this budget here; the cheapest suitable options are:" (then 3 plants above the budget) |
 | `typical_sapling_price_pkr` | "Usually Rs 200–500 for a sapling" + "Indicative Karachi/online nursery price, Nov 2026" in the card's buy section |
 | `more_options` | "+ N more plants that can grow here" button under the list (same card); "Show fewer plants" closes it |
 | `few_budget_matches` | Line above the list: "Few plants fit this budget here. Try a higher budget to see more options." |

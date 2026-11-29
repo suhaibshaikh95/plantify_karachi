@@ -1,134 +1,134 @@
 {
   "RandomForest": {
-    "accuracy": 0.9919103641456583,
-    "precision": 0.9688279301745636,
-    "recall": 0.8907145586549484,
-    "f1": 0.92813059924348,
-    "roc_auc": 0.9983721098450451,
-    "top6_overlap": 0.7866666666666666,
+    "accuracy": 0.9893333333333333,
+    "precision": 0.9721904761904762,
+    "recall": 0.8636209813874789,
+    "f1": 0.9146953405017921,
+    "roc_auc": 0.9979376472217246,
+    "top6_overlap": 0.8796825396825396,
     "target": "top6",
-    "share_p_ge_0999_all_rows": 0.00013445378151260505,
-    "share_p_ge_0999_suitable_rows": 0.00042292239374074856,
+    "share_p_ge_0999_all_rows": 0.00031372549019607844,
+    "share_p_ge_0999_suitable_rows": 0.000985152346773626,
     "scenarios_with_6_or_more_p_ge_0999": 0.0,
-    "backend_ranking_top6_overlap": 0.9610894941634242,
+    "backend_ranking_top6_overlap": 0.955873015873016,
     "confusion_matrix": [
       [
-        41933,
-        75
+        41597,
+        73
       ],
       [
-        286,
-        2331
+        403,
+        2552
       ]
     ],
     "top10_features": [
       {
-        "feature": "purpose_match",
-        "importance": 0.09677697998522759
-      },
-      {
         "feature": "site_salinity",
-        "importance": 0.07362353209748063
+        "importance": 0.08145718814020131
       },
       {
-        "feature": "site_purpose_ornamental",
-        "importance": 0.047009200352187995
+        "feature": "purpose_match",
+        "importance": 0.06136074132792112
       },
       {
         "feature": "site_space_large",
-        "importance": 0.04435259361709889
-      },
-      {
-        "feature": "water_days",
-        "importance": 0.04302467846238364
-      },
-      {
-        "feature": "site_purpose_fruit",
-        "importance": 0.041942864079750466
+        "importance": 0.04867389104314554
       },
       {
         "feature": "site_space_small",
-        "importance": 0.040577343376924306
+        "importance": 0.045703898701036756
+      },
+      {
+        "feature": "water_days",
+        "importance": 0.045668972831261735
       },
       {
         "feature": "salt_tolerance",
-        "importance": 0.03761330256903122
+        "importance": 0.04542420333827505
+      },
+      {
+        "feature": "site_purpose_ornamental",
+        "importance": 0.04309938766375133
       },
       {
         "feature": "site_space_medium",
-        "importance": 0.03606435921762833
+        "importance": 0.04116068615534697
       },
       {
-        "feature": "site_purpose_any",
-        "importance": 0.034598981433869885
+        "feature": "site_purpose_fruit",
+        "importance": 0.03986057355201104
+      },
+      {
+        "feature": "ph_abs_max",
+        "importance": 0.030953323087682512
       }
     ]
   },
   "XGBoost": {
-    "accuracy": 0.9958991596638656,
-    "precision": 0.9695216049382716,
-    "recall": 0.9602598395108903,
-    "f1": 0.9648684968324055,
-    "roc_auc": 0.9996325553871246,
-    "top6_overlap": 0.8101587301587301,
+    "accuracy": 0.9944201680672269,
+    "precision": 0.9652682255845942,
+    "recall": 0.9499153976311336,
+    "f1": 0.9575302746034453,
+    "roc_auc": 0.999439248921,
+    "top6_overlap": 0.9092063492063492,
     "target": "top6",
-    "share_p_ge_0999_all_rows": 0.0026442577030812327,
-    "share_p_ge_0999_suitable_rows": 0.008317473743568055,
+    "share_p_ge_0999_all_rows": 0.0025098039215686275,
+    "share_p_ge_0999_suitable_rows": 0.007881218774189009,
     "scenarios_with_6_or_more_p_ge_0999": 0.0,
-    "backend_ranking_top6_overlap": 0.9792477302204929,
+    "backend_ranking_top6_overlap": 0.973968253968254,
     "confusion_matrix": [
       [
-        41929,
-        79
+        41569,
+        101
       ],
       [
-        104,
-        2513
+        148,
+        2807
       ]
     ],
     "top10_features": [
       {
-        "feature": "purpose_match",
-        "importance": 0.2671143710613251
+        "feature": "salt_tolerance",
+        "importance": 0.10880225896835327
       },
       {
-        "feature": "purpose_ornamental",
-        "importance": 0.08313693851232529
+        "feature": "purpose_match",
+        "importance": 0.09627319872379303
       },
       {
         "feature": "ph_opt_max",
-        "importance": 0.06914634257555008
+        "importance": 0.05978560447692871
       },
       {
-        "feature": "salt_tolerance",
-        "importance": 0.05058170109987259
-      },
-      {
-        "feature": "site_purpose_ornamental",
-        "importance": 0.036405470222234726
-      },
-      {
-        "feature": "site_purpose_fruit",
-        "importance": 0.030819879844784737
-      },
-      {
-        "feature": "fertility_high",
-        "importance": 0.028743643313646317
-      },
-      {
-        "feature": "purpose_fruit",
-        "importance": 0.02207825891673565
-      },
-      {
-        "feature": "site_space_large",
-        "importance": 0.018863584846258163
+        "feature": "purpose_ornamental",
+        "importance": 0.04716389626264572
       },
       {
         "feature": "guide_good",
-        "importance": 0.0188555046916008
+        "importance": 0.04289202392101288
+      },
+      {
+        "feature": "fertility_high",
+        "importance": 0.03548892214894295
+      },
+      {
+        "feature": "temp_abs_max",
+        "importance": 0.03410443291068077
+      },
+      {
+        "feature": "site_space_large",
+        "importance": 0.0328361913561821
+      },
+      {
+        "feature": "water_need",
+        "importance": 0.032173041254282
+      },
+      {
+        "feature": "site_purpose_ornamental",
+        "importance": 0.031256865710020065
       }
     ]
   },
   "best_model": "XGBoost",
-  "dataset_version": "v2.6"
+  "dataset_version": "v2.7"
 }

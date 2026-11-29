@@ -13,11 +13,27 @@ const item = (name, raw, prob, pm = true, score = Math.min(100, raw)) => ({ plan
 const names = (list) => list.map((x) => x.plant.scientific_name);
 const topOf = (items, opts) => rankEligible(items, opts).top;
 
-test('raw score orders plants (capped ties broken by raw score); plants that miss the purpose are never shown', () => {
+test('raw score orders plants (capped ties broken by raw score); fewer than 3 matches: other suitable plants are added after them', () => {
   const ranked = rankEligible([item('Aaa one', 112, null, false), item('Bbb two', 101), item('Ccc three', 108)]);
-  assert.deepEqual(names(ranked.top), ['Ccc three', 'Bbb two']); // no padding with the non-matching plant
+  assert.deepEqual(names(ranked.top), ['Ccc three', 'Bbb two', 'Aaa one']);
+  assert.deepEqual(ranked.top.map((x) => x.purpose_match), [true, true, false]);
+  assert.equal(ranked.otherPurposeFill, true);
   assert.deepEqual(names(ranked.more), []);
   assert.equal(ranked.matchingCount, 2);
+});
+
+test('3 to 5 matches: no padding with other purposes', () => {
+  const ranked = rankEligible([item('Aaa a', 140, null, false), item('Bbb b', 101), item('Ccc c', 99), item('Ddd d', 98)]);
+  assert.deepEqual(names(ranked.top), ['Bbb b', 'Ccc c', 'Ddd d']);
+  assert.equal(ranked.otherPurposeFill, false);
+});
+
+test('only suitable plants (score >= 70) are shown; with none at all the best eligible plants are, never an empty list', () => {
+  const some = rankEligible([item('Aaa a', 80, null, true, 65), item('Bbb b', 75, null, false, 72), item('Ccc c', 90, null, true, 90)]);
+  assert.deepEqual(names(some.top), ['Ccc c', 'Bbb b']); // 1 suitable match + 1 suitable other; the score-65 plant is not shown
+  const none = rankEligible([item('Aaa a', 60, null, true, 60), item('Bbb b', 50, null, false, 50)]);
+  assert.deepEqual(names(none.top), ['Aaa a', 'Bbb b']);
+  assert.equal(none.belowSuitable, true);
 });
 
 test('equal scores: model probability, then scientific name (never list position)', () => {
@@ -27,7 +43,7 @@ test('equal scores: model probability, then scientific name (never list position
 
 test('model-first mode: probability outranks raw score, but purpose match still comes first', () => {
   const ranked = topOf([item('Aaa a', 120, 0.2), item('Bbb b', 90, 0.8), item('Ccc c', 130, 0.99, false)], { modelRanks: true });
-  assert.deepEqual(names(ranked), ['Bbb b', 'Aaa a']);
+  assert.deepEqual(names(ranked), ['Bbb b', 'Aaa a', 'Ccc c']); // 2 matches < 3: the other plant is added last
 });
 
 test('at most one plant per genus in the top 6; every other matching plant with score >= 70 is a more option', () => {
@@ -90,20 +106,18 @@ test('response: ranking_method, raw_score >= score, only matching plants, purpos
       assert.equal(r.purpose_match, true);
       assert.equal(Number(store.plantsBySciName.get(r.scientific_name).purpose_fruit), 1);
     }
-    for (const r of fruit.more_options) {
-      assert.equal(r.purpose_match, true);
-      assert.ok(r.score >= 70);
-    }
-    // matching plants = top 6 + more options + matching plants below score 70
-    assert.ok(fruit.purpose_match_count >= 6 + fruit.more_options.length);
+    for (const r of [...fruit.recommendations, ...fruit.more_options]) assert.ok(r.score >= 70);
+    for (const r of fruit.more_options) assert.equal(r.purpose_match, true);
+    assert.equal(fruit.purpose_match_count, 6 + fruit.more_options.length);
     assert.equal(fruit.few_purpose_matches, false);
-    // Very salty site + a purpose few salt-tolerant plants serve: no padding, flagged with the count.
-    for (const purpose of ['ornamental', 'carbon', 'fruit']) {
+    // Very salty pot: never empty; 1-2 matches or none are topped up with other suitable plants.
+    for (const purpose of ['ornamental', 'carbon', 'fruit', 'shade']) {
       const salty = await recommendPlants({ ...base, site_salinity: 2, space: 'small', purpose });
-      assert.ok(salty.recommendations.every((r) => r.purpose_match));
-      assert.ok(salty.more_options.every((r) => r.purpose_match));
-      assert.equal(salty.few_purpose_matches, salty.purpose_match_count < 6);
-      if (salty.purpose_match_count < 6) assert.equal(salty.recommendations.length, salty.purpose_match_count);
+      assert.ok(salty.recommendations.length > 0, `${purpose}: empty list`);
+      const matches = salty.recommendations.filter((r) => r.purpose_match).length;
+      assert.equal(matches, Math.min(6, salty.purpose_match_count));
+      if (salty.purpose_match_count < 3) assert.equal(salty.other_purpose_fill, salty.recommendations.length > matches);
+      else assert.equal(salty.recommendations.length, Math.min(6, salty.purpose_match_count));
     }
     const purposes = await Promise.all(['shade', 'fruit', 'ornamental', 'carbon'].map((purpose) => recommendPlants({ ...base, site_salinity: 0, purpose })));
     const sets = purposes.map((r) => new Set(r.recommendations.map((x) => x.scientific_name)));
@@ -153,5 +167,62 @@ test('budget: a filter after safety; excluded with code budget; few_budget_match
     assert.equal(tight.few_budget_matches, tight.recommendations.length < 6);
     // every plant has a price in the response
     for (const r of all.recommendations) assert.ok(r.price_band && r.typical_sapling_price_pkr);
+  });
+});
+
+test('shrubs are not a shade match', async () => {
+  const { purposeMatch } = require('../src/services/hybridEngine');
+  const shrub = store.plants.find((p) => p.size_class === 'shrub' && Number(p.purpose_shade) === 1);
+  assert.ok(shrub, 'a shrub marked purpose_shade exists in the data');
+  assert.equal(purposeMatch(shrub, 'shade'), false);
+  assert.equal(purposeMatch(shrub, 'any'), true);
+  await withRulesOnly(async () => {
+    const res = await recommendPlants({ site_id: store.sites[0].site_id, site_salinity: 2, water_days: 1, space: 'small', care: 'rarely', purpose: 'shade', children_or_animals: 0 });
+    for (const r of res.recommendations) if (r.size_class === 'shrub') assert.equal(r.purpose_match, false);
+  });
+});
+
+test('pH: plants proven in Karachi get at least 0.8; Neem uses the checked range up to pH 8.5', () => {
+  const neem = store.plantsBySciName.get('Azadirachta indica');
+  assert.equal(neem.ph_abs_max, 8.5);
+  assert.match(neem.ph_source, /USDA Forest Service/);
+  const site = { ...store.sites.find((x) => x.ph >= 8.2), site_salinity: 0, water_days: 7, space: 'large', care: 'daily', purpose: 'shade', children_or_animals: 0 };
+  assert.ok(evaluatePlant(site, neem).sub.ph >= 0.8);
+  const unproven = store.plants.find((p) => Number(p.proven_in_karachi) !== 1 && Number(p.do_not_plant) !== 1 && p.ph_opt_max < 7);
+  if (unproven) {
+    const r = evaluatePlant(site, unproven);
+    if (!r.removed) assert.ok(r.sub.ph < 0.8);
+  }
+});
+
+test('low-confidence traits: score x 0.95 and flagged', () => {
+  const low = store.plants.find((p) => String(p.trait_confidence).toLowerCase() === 'low' && Number(p.do_not_plant) !== 1);
+  const site = { ...store.sites[0], site_salinity: 0, water_days: 7, space: 'large', care: 'daily', purpose: 'any', children_or_animals: 0 };
+  const r = evaluatePlant(site, low);
+  if (!r.removed) {
+    assert.equal(r.estimated_traits, true);
+    const sure = evaluatePlant(site, { ...low, trait_confidence: 'medium' });
+    assert.ok(Math.abs(r.raw_score - sure.raw_score * 0.95) < 0.11);
+  }
+});
+
+test('budget leaves nothing: the 3 cheapest suitable plants are shown and flagged', async () => {
+  await withRulesOnly(async () => {
+    // Find a scenario where under_500 leaves no plant at all.
+    let found = null;
+    for (const site of store.sites)
+      for (const purpose of ['fruit', 'ornamental']) {
+        const body = { site_id: site.site_id, site_salinity: 0, water_days: 7, space: 'large', care: 'daily', purpose, children_or_animals: 0, budget: 'under_500' };
+        const res = await recommendPlants(body);
+        if (res.budget_relaxed) {
+          found = res;
+          break;
+        }
+      }
+    if (!found) return; // no such scenario in the data: nothing to check
+    assert.ok(found.recommendations.length > 0 && found.recommendations.length <= 3);
+    const prices = found.recommendations.map((r) => priceBands.lowPrice(r.scientific_name));
+    assert.deepEqual(prices, [...prices].sort((a, b) => a - b));
+    assert.ok(found.recommendations.every((r) => !found.excluded.some((x) => x.scientific_name === r.scientific_name)));
   });
 });

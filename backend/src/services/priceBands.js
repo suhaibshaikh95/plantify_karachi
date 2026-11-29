@@ -39,6 +39,11 @@ function createPriceBands(csvPath = paths.PRICE_BANDS_PATH) {
       const band = get(scientificName)?.price_band;
       return !band || ALLOWED[budget].includes(band);
     },
+    /** Lowest usual price in rupees ("1,500-2,000" -> 1500); unknown -> Infinity. */
+    lowPrice(scientificName) {
+      const m = String(get(scientificName)?.typical_sapling_price_pkr || '').replace(/,/g, '').match(/\d+/);
+      return m ? Number(m[0]) : Infinity;
+    },
     /** Reason text for a plant removed by the budget filter. */
     reasonFor(scientificName) {
       const price = get(scientificName)?.typical_sapling_price_pkr;

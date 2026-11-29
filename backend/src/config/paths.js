@@ -13,6 +13,7 @@ module.exports = {
   SITES_PATH: path.join(DATA_DIR, 'sites.json'),
   PLANTS_PATH: path.join(DATA_DIR, 'plants.json'),
   SIZE_CLASSES_PATH: path.join(DATA_DIR, 'plant_size_classes.csv'),
+  PH_UPDATES_PATH: path.join(DATA_DIR, 'plant_ph_updates.csv'),
   PRICE_BANDS_PATH: path.join(DATA_DIR, 'plant_price_bands.csv'),
   NURSERY_LINKS_PATH: path.join(DATA_DIR, 'plant_nursery_links.csv'),
   PHOTOS_JSON_PATH: path.join(DATA_DIR, 'photos.json'),

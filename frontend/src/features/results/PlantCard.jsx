@@ -34,7 +34,7 @@ export default function PlantCard({ plant, rank }) {
                   <i>{plant.scientific_name}</i>
                 </p>
               </div>
-              <ScoreRing score={plant.score} highlight={rank < 3} />
+              <ScoreRing score={plant.score} />
             </div>
             {plant.summary && <p className={styles.summaryText}>{plant.summary}</p>}
             {plant.tags?.length > 0 && (

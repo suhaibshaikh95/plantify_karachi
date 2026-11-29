@@ -1,0 +1,12 @@
+scientific_name,common_name,old_ph_opt_min,old_ph_opt_max,old_ph_abs_min,old_ph_abs_max,ph_opt_min,ph_opt_max,ph_abs_min,ph_abs_max,changed,ph_source,checked_on
+Azadirachta indica,Neem,5.5,7,5,7.5,5.5,7.0,5.0,8.5,1,"USDA Forest Service, Azadirachta indica species monograph (SM-IITF-070): grows on soils of pH 5.0-8.5, best 6.0-6.5, moderately tolerant of alkaline sodic soils (data.fs.usda.gov/research/pubs/iitf/sm_iitf070-8.pdf); optimum kept (PFAF 5.5-7; ICRAF Agroforestree 6.2-7)",2026-11-29
+Terminalia catappa,Tropical almond,5,7,4.3,8,5.0,7.0,4.0,8.5,1,"Thomson & Evans 2006, Species Profiles for Pacific Island Agroforestry (Traditional Tree Initiative): pH 4.0-8.5; ICRAF Agroforestree: usually neutral to moderately alkaline soils",2026-11-29
+Tamarindus indica,Tamarind,5.5,6.5,4.5,8.5,5.5,6.5,4.5,8.7,1,"Winrock International (1993), Tamarindus indica, a widely adapted multipurpose fruit tree: grown in Fiji on soils of pH 4.5-8.7; optimum kept (Growables / Agroforestree 5.5-6.5)",2026-11-29
+Dalbergia sissoo,Sheesham,5,7.5,4.5,8.5,5,7.5,4.5,8.5,0,"Checked, unchanged: FAO EcoCrop optimum 5-7.5, absolute 4.5-8.5 (ecocrop.apps.fao.org id 5192); GISD/ICRAF 5-7.7",2026-11-29
+Albizia lebbeck,Siris / Lebbeck,6,7,5.5,8.5,6,7,5.5,8.5,0,"Checked, unchanged: FAO EcoCrop optimum 6-7, absolute 5.5-8.5 (id 349); Tropical Forages: acid to alkaline",2026-11-29
+Psidium guajava,Guava,5.5,7.5,4,8.5,5.5,7.5,4,8.5,0,"Checked, unchanged: National Horticulture Board India 5.5-7.5; PlantVillage (Penn State) tolerates alkaline soil up to pH 8.5",2026-11-29
+Syzygium cumini,Jamun,5.5,7,4.5,8,5.5,7,4.5,8,0,"Checked, unchanged: FAO EcoCrop optimum 5.5-7, absolute 4.5-8 (id 1030); no other numeric range found",2026-11-29
+Cassia fistula,Amaltas,6,7,5.5,7.8,6,7,5.5,7.8,0,"Checked, unchanged: UF/IFAS ST-127 lists alkaline soils as tolerated, but gives no numeric range",2026-11-29
+Moringa oleifera,Moringa,5.5,7,5,8.5,5.5,7,5,8.5,0,"Checked, unchanged: FAO EcoCrop absolute 5-8.5 (id 2348); ICRAF Agroforestree reports growth at pH 8.5",2026-11-29
+Melia azedarach,Bakain,6,7,5.5,7.5,6,7,5.5,7.5,0,"Checked, unchanged: FAO EcoCrop optimum 6-7, absolute 5.5-7.5 (id 7681) is the only numeric range found; UF/IFAS ST-406 says it grows in alkaline soil (no number)",2026-11-29
+Mangifera indica,Mango,5.5,7.5,4.3,8.5,5.5,7.5,4.3,8.5,0,Not changed: no source checked with a different numeric range,2026-11-29
