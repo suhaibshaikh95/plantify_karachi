@@ -11,7 +11,7 @@ import PhotoPicker from '../features/location/PhotoPicker';
 import LocationMap from '../features/location/LocationMap';
 import AreaSelect from '../features/location/AreaSelect';
 import { usePlan } from '../context/PlanContext';
-import { getNearestSite } from '../services/plantifyApi';
+import { checkPhoto, getNearestSite } from '../services/plantifyApi';
 import { ROUTES } from '../constants/routes';
 import { formatCoords, siteName } from '../utils/format';
 import styles from './LocationPage.module.css';
@@ -20,7 +20,7 @@ const FAR_FROM_SITE_KM = 15;
 
 export default function LocationPage() {
   const navigate = useNavigate();
-  const { plan, setPhoto, setLocation } = usePlan();
+  const { plan, setPhoto, setPhotoFile, setPhotoAnalysis, setPhotoChecking, setSpacePrefilled, setBurntPrefilled, setSaltSign, setAnswer, setLocation } = usePlan();
   const { location, photo } = plan;
   const [moving, setMoving] = useState(false);
   const [busy, setBusy] = useState(null); // 'gps' | 'lookup' | null
@@ -31,7 +31,15 @@ export default function LocationPage() {
     setMessage(null);
     try {
       const res = await getNearestSite(lat, lon);
-      setLocation({ lat, lon, source, site: res.site, distance_km: res.distance_km ?? null });
+      setLocation({
+        lat,
+        lon,
+        source,
+        site: res.site,
+        distance_km: res.distance_km ?? null,
+        distance_to_sea_km: res.distance_to_sea_km ?? null,
+        within_2km_sea: Boolean(res.within_2km_sea),
+      });
       if (res.distance_km > FAR_FROM_SITE_KM) {
         setMessage({
           tone: 'warning',
@@ -45,23 +53,67 @@ export default function LocationPage() {
     }
   }
 
-  async function handlePhoto({ name, gps }) {
+  async function handlePhoto({ name, gps, file }) {
     setPhoto({ name, hasGps: !!gps });
-    if (gps) await setPoint(gps.lat, gps.lon, 'photo');
-    else if (!location) setMessage({ tone: 'info', text: 'This photo has no location in it. Use your current location, drop a pin or choose your area.' });
+    setPhotoFile(file || null);
+    setPhotoAnalysis(null);
+    setSpacePrefilled(false);
+    setBurntPrefilled(false);
+
+    if (file) {
+      setPhotoChecking(true);
+      checkPhoto(file, {})
+        .then((res) => {
+          if (res && !res.skipped) {
+            setPhotoAnalysis(res);
+            if (res.suggested_answers?.space_id && plan.answers.space === undefined) {
+              setAnswer('space', res.suggested_answers.space_id);
+              setSpacePrefilled(true);
+            }
+            if (res.suggested_answers?.burnt === true && plan.answers.salt_signs?.burnt === undefined) {
+              setSaltSign('burnt', true);
+              setBurntPrefilled(true);
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          setPhotoChecking(false);
+        });
+    } else {
+      setPhotoChecking(false);
+    }
+
+    if (gps) {
+      await setPoint(gps.lat, gps.lon, 'photo');
+    } else if (!location) {
+      useCurrentLocation({ fromPhotoFallback: true });
+    }
   }
 
-  function useCurrentLocation() {
+  function useCurrentLocation({ fromPhotoFallback = false } = {}) {
+    const noGpsHint = 'No GPS in photo (WhatsApp or Android gallery often removes it). Tap Use my current location, pick from Files, or drop a pin.';
     if (!navigator.geolocation) {
-      setMessage({ tone: 'error', text: 'Your browser cannot share its location. Choose your area from the list.' });
+      setMessage({
+        tone: fromPhotoFallback ? 'info' : 'error',
+        text: fromPhotoFallback ? noGpsHint : 'Your browser cannot share its location. Choose your area from the list.',
+      });
       return;
     }
     setBusy('gps');
-    setMessage(null);
+    setMessage(
+      fromPhotoFallback
+        ? { tone: 'info', text: 'No GPS in photo — checking your current location instead…' }
+        : null,
+    );
     navigator.geolocation.getCurrentPosition(
       (pos) => setPoint(pos.coords.latitude, pos.coords.longitude, 'gps'),
       (err) => {
         setBusy(null);
+        if (fromPhotoFallback) {
+          setMessage({ tone: 'info', text: noGpsHint });
+          return;
+        }
         setMessage({
           tone: 'error',
           text:
@@ -74,9 +126,22 @@ export default function LocationPage() {
     );
   }
 
-  function chooseArea(site) {
+  async function chooseArea(site) {
     setMessage(null);
-    setLocation({ lat: site.lat, lon: site.lon, source: 'list', site, distance_km: 0 });
+    try {
+      const res = await getNearestSite(site.lat, site.lon);
+      setLocation({
+        lat: site.lat,
+        lon: site.lon,
+        source: 'list',
+        site,
+        distance_km: 0,
+        distance_to_sea_km: res.distance_to_sea_km ?? null,
+        within_2km_sea: Boolean(res.within_2km_sea),
+      });
+    } catch (_err) {
+      setLocation({ lat: site.lat, lon: site.lon, source: 'list', site, distance_km: 0, within_2km_sea: site.site_type === 'coastal' });
+    }
   }
 
   return (

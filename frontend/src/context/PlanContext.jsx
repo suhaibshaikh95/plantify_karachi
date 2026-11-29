@@ -1,7 +1,6 @@
 // App-wide state for one planning session: photo, location, answers, results and chat.
-// Kept in sessionStorage so a page refresh does not lose the user's progress.
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from 'react';
-import { readJson, writeJson } from '../utils/storage';
+// Resets on page refresh so every reload starts with a clean location and questionnaire.
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react';
 import { answerValue } from '../constants/questions';
 
 const STORAGE_KEY = 'plantify.plan.v3';
@@ -48,15 +47,29 @@ function reducer(state, action) {
 const PlanContext = createContext(null);
 
 export function PlanProvider({ children }) {
-  const [plan, dispatch] = useReducer(reducer, undefined, () => ({ ...initialPlan, ...readJson(STORAGE_KEY) }));
+  const [plan, dispatch] = useReducer(reducer, initialPlan);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoAnalysis, setPhotoAnalysis] = useState(null);
+  const [photoChecking, setPhotoChecking] = useState(false);
+  const [spacePrefilled, setSpacePrefilled] = useState(false);
+  const [burntPrefilled, setBurntPrefilled] = useState(false);
 
   useEffect(() => {
-    writeJson(STORAGE_KEY, plan);
-  }, [plan]);
+    try {
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const actions = useMemo(
     () => ({
       setPhoto: (photo) => dispatch({ type: 'setPhoto', photo }),
+      setPhotoFile,
+      setPhotoAnalysis,
+      setPhotoChecking,
+      setSpacePrefilled,
+      setBurntPrefilled,
       setLocation: (location) => dispatch({ type: 'setLocation', location }),
       clearLocation: () => dispatch({ type: 'clearLocation' }),
       setSaltSign: (key, value) => dispatch({ type: 'setSaltSign', key, value }),
@@ -64,12 +77,22 @@ export function PlanProvider({ children }) {
       setResult: (result) => dispatch({ type: 'setResult', result }),
       addChat: (message) => dispatch({ type: 'addChat', message }),
       load: (saved) => dispatch({ type: 'load', plan: saved }),
-      reset: () => dispatch({ type: 'reset' }),
+      reset: () => {
+        setPhotoFile(null);
+        setPhotoAnalysis(null);
+        setPhotoChecking(false);
+        setSpacePrefilled(false);
+        setBurntPrefilled(false);
+        dispatch({ type: 'reset' });
+      },
     }),
     [],
   );
 
-  const value = useMemo(() => ({ plan, ...actions }), [plan, actions]);
+  const value = useMemo(
+    () => ({ plan, photoFile, photoAnalysis, photoChecking, spacePrefilled, burntPrefilled, ...actions }),
+    [plan, photoFile, photoAnalysis, photoChecking, spacePrefilled, burntPrefilled, actions],
+  );
   return <PlanContext.Provider value={value}>{children}</PlanContext.Provider>;
 }
 
@@ -92,7 +115,10 @@ export function useRecommendRequest() {
       lon: location.lon,
       site_id: location.site?.site_id ?? null,
       distance_km: location.distance_km ?? null,
-      salt_signs: { ...answers.salt_signs },
+      salt_signs: {
+        ...answers.salt_signs,
+        sea: Boolean(location.within_2km_sea),
+      },
       water_days: answerValue('water_days', answers.water_days),
       space: answerValue('space', answers.space),
       care: answerValue('care', answers.care),

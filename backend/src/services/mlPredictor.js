@@ -67,13 +67,15 @@ function resolvePythonBin() {
   const venvCandidates = [
     path.resolve(paths.BACKEND_ROOT, '.venv', 'bin', 'python3'),
     path.resolve(paths.BACKEND_ROOT, '.venv', 'bin', 'python'),
+    path.resolve(paths.BACKEND_ROOT, '.venv', 'Scripts', 'python.exe'),
     path.resolve(paths.BACKEND_ROOT, '..', '.venv', 'bin', 'python3'),
     path.resolve(paths.BACKEND_ROOT, '..', '.venv', 'bin', 'python'),
+    path.resolve(paths.BACKEND_ROOT, '..', '.venv', 'Scripts', 'python.exe'),
   ];
   for (const candidate of venvCandidates) {
     if (fs.existsSync(candidate)) return candidate;
   }
-  return 'python3';
+  return process.platform === 'win32' ? 'python' : 'python3';
 }
 
 class MlPredictor {

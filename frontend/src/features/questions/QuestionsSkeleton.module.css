@@ -1,0 +1,51 @@
+.wrap {
+  display: grid;
+  gap: var(--space-6);
+  margin-top: var(--space-4);
+}
+
+.status {
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.sk {
+  border-radius: var(--radius-lg);
+  background: linear-gradient(90deg, #eceee8 0%, #f6f7f3 50%, #eceee8 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+
+.saltCard {
+  height: 150px;
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.question {
+  height: 76px;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (min-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-12);
+    row-gap: var(--space-8);
+  }
+}
+

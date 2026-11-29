@@ -142,6 +142,11 @@ export default function ResultsPage() {
                 {result.site?.distance_km ? ` · nearest reference site ${result.site.distance_km} km` : ''}
               </span>
             </p>
+            {!plan.photo && (
+              <Notice tone="info">
+                Picture not uploaded — showing results based on GPS coordinates and your answers.
+              </Notice>
+            )}
             <SiteSummary site={result.site} />
             <div className={styles.desktopOnly}>{actions}</div>
             <p className={`${styles.source} ${styles.desktopOnly}`}>

@@ -7,7 +7,6 @@ export const SALT_SIGNS = [
   { key: 'crust', label: 'White crust on the soil?' },
   { key: 'borewell', label: 'Salty borewell water?' },
   { key: 'burnt', label: 'Burnt leaf edges nearby?' },
-  { key: 'sea', label: 'Within 2 km of the sea?' },
 ];
 
 export const CHOICE_QUESTIONS = [

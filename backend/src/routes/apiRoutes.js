@@ -1,10 +1,16 @@
 const express = require('express');
+const multer = require('multer');
 const store = require('../data/store');
 const { findNearestSite } = require('../services/geoService');
 const { recommendPlants, formatDisplayName, formatPlantPhoto } = require('../services/hybridEngine');
 const { mlPredictor } = require('../services/mlPredictor');
+const { runPhotoCheck } = require('../services/photoCheckService');
 
 const router = express.Router();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
 
 // 1. GET /api/health
 router.get('/health', (_req, res) => {
@@ -84,7 +90,28 @@ router.post('/recommend', async (req, res, next) => {
   }
 });
 
-// 7. POST /api/chat (Pending — Phase 2)
+// 7. POST /api/photo-check (Advisory Gemini Vision sanity check — never filters plants)
+router.post('/photo-check', (req, res) => {
+  upload.single('photo')(req, res, async (uploadErr) => {
+    if (uploadErr || !req.file) {
+      return res.json({ skipped: true });
+    }
+    let answers = {};
+    if (req.body && req.body.answers) {
+      try {
+        answers = typeof req.body.answers === 'string'
+          ? JSON.parse(req.body.answers)
+          : req.body.answers;
+      } catch (_err) {
+        answers = {};
+      }
+    }
+    const result = await runPhotoCheck(req.file.buffer, answers);
+    return res.json(result);
+  });
+});
+
+// 8. POST /api/chat (Pending — Phase 2)
 router.post('/chat', (_req, res) => {
   res.status(501).json({
     error: 'Chatbot endpoint is pending (Phase 2).',

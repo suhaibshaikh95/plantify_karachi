@@ -24,3 +24,15 @@ export function askPlantQuestion({ question, siteId, plants, history }) {
     body: { question, site_id: siteId, plants, history },
   });
 }
+
+/** POST /api/photo-check: advisory Gemini photo sanity check (never filters plants). */
+export function checkPhoto(file, answers) {
+  const formData = new FormData();
+  formData.append('photo', file);
+  formData.append('answers', JSON.stringify(answers || {}));
+  return request('/api/photo-check', {
+    method: 'POST',
+    body: formData,
+    timeoutMs: 10000,
+  });
+}
