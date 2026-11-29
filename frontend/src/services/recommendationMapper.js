@@ -82,6 +82,24 @@ function filterTraitsOf(t) {
   };
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Where to buy in Karachi" from the backend's `buy` field (null when the backend has no links file). */
+function buyView(buy) {
+  if (!buy) return null;
+  const [y, m] = String(buy.checked_on || '').split('-').map(Number);
+  return {
+    links: (buy.links || []).slice(0, 2).map((l) => ({
+      nursery: l.nursery,
+      url: l.url,
+      karachi: Boolean(l.karachi_based),
+      callToOrder: /call to order/i.test(l.type || ''),
+    })),
+    fallback_url: buy.fallback_url || null,
+    checked: y && m ? `${MONTHS[m - 1]} ${y}` : null,
+  };
+}
+
 function plantView(p, source) {
   const t = p.traits || {};
   const prob = typeof p.probability === 'number' ? p.probability : null;
@@ -100,6 +118,7 @@ function plantView(p, source) {
       .filter((k) => typeof p.sub?.[k] === 'number')
       .map((k) => ({ label: BREAKDOWN_LABELS[k], value: p.sub[k] })),
     notes,
+    buy: buyView(p.buy),
     image: p.photo?.url
       ? { url: backendUrl(p.photo.url), credit: p.photo.artist, license: p.photo.license, source_url: p.photo.source_page }
       : null,

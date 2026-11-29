@@ -4,6 +4,7 @@ const { findNearestSite } = require('../services/geoService');
 const { recommendPlants, formatDisplayName, formatPlantPhoto } = require('../services/hybridEngine');
 const { mlPredictor } = require('../services/mlPredictor');
 const { ragRetriever } = require('../services/ragRetriever');
+const { nurseryLinks } = require('../services/nurseryLinks');
 const { createChatService } = require('../services/chatService');
 const { createDefaultGenerator } = require('../services/llmProviders');
 
@@ -67,6 +68,15 @@ router.get('/model/info', (_req, res) => {
   });
 });
 
+// "Where to buy in Karachi" for each top-6 plant (display only: added after ranking, never a model input).
+// Excluded plants get no buy links, and buyInfo() returns null for do_not_plant species.
+function withBuyLinks(result) {
+  return {
+    ...result,
+    recommendations: result.recommendations.map((p) => ({ ...p, buy: nurseryLinks.buyInfo(p.scientific_name, p.common_name) })),
+  };
+}
+
 // 6. POST /api/recommend
 router.post('/recommend', async (req, res, next) => {
   try {
@@ -92,7 +102,7 @@ router.post('/recommend', async (req, res, next) => {
     }
 
     const result = await recommendPlants(body);
-    return res.json(result);
+    return res.json(withBuyLinks(result));
   } catch (err) {
     return next(err);
   }

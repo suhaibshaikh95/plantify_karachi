@@ -81,7 +81,15 @@ Response fields the app reads:
       "sub": { "salt": 1, "water": 1, "temp": 1, "ph": 0.7, "texture": 1, "drainage": 1, "fertility": 1, "space": 1, "care": 0.7, "purpose": 1, "pollution": 0.7 },
       "traits": { "native": 1, "water_need": 1, "low_maintenance": 0, "urban_heat_tolerant": null, "proven_in_karachi": 1,
                   "purpose_shade": 1, "purpose_fruit": 1, "purpose_ornamental": 0, "form": ["tree", "evergreen"], "guide_note": "…" },
-      "photo": { "url": "/static/photos/phoenix_dactylifera.jpg", "artist": "…", "license": "CC BY 4.0", "source_page": "https://…" }
+      "photo": { "url": "/static/photos/phoenix_dactylifera.jpg", "artist": "…", "license": "CC BY 4.0", "source_page": "https://…" },
+      "buy": {
+        "links": [
+          { "nursery": "PlantsNPot (Karachi)", "url": "https://plantsnpot.com/…", "type": "product page", "karachi_based": true },
+          { "nursery": "GreenLife (Karachi)", "url": "https://greenlife.com.pk/…", "type": "supplier page (call to order)", "karachi_based": true }
+        ],
+        "fallback_url": "https://www.google.com/maps/search/?api=1&query=Date%20palm%20plant%20nursery%20Karachi",
+        "checked_on": "2026-11-28"
+      }
     }
   ],
   "excluded": [{ "scientific_name": "Conocarpus erectus", "common_name": "Buttonwood", "code": "do_not_plant", "reason": "…" }]
@@ -97,6 +105,7 @@ How the app displays them (`recommendationMapper.js`):
 | `sub` | Bars in "Why this score" |
 | `traits` | Tags (Native, Water 1×/week, Low care, Heat tolerant, Proven in Karachi), the one-line summary, the filter chips, and the tree/shrub icon |
 | `photo` | Card photo and its credit line |
+| `buy` | "Where to buy in Karachi" on each card: the first 2 `links` as buttons ("Karachi" badge when `karachi_based`, "Call to order" for supplier pages), or "Find a nursery near you" (`fallback_url`, Google Maps) when there are none; "Availability and prices may change. Checked Nov 2026." from `checked_on`. Karachi-based links come first. Only on recommended plants, never on `excluded`. `null` if the server has no links file (the section is hidden). |
 | `site_salinity`, `site` | Salinity, pH, texture and average temperature; a note when salinity was raised from the soil map |
 | `excluded[].code` | Plain-language reason (e.g. `salinity` → "Salt above its tolerance") |
 | `source` | "Ranked by the XGBoost model" or "rule scores (model offline)" |

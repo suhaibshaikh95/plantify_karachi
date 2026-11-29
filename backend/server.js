@@ -5,6 +5,7 @@ const apiRoutes = require('./src/routes/apiRoutes');
 const { mlPredictor } = require('./src/services/mlPredictor');
 const { ragRetriever } = require('./src/services/ragRetriever');
 const { createDefaultGenerator } = require('./src/services/llmProviders');
+const { nurseryLinks } = require('./src/services/nurseryLinks');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 8000;
@@ -53,6 +54,7 @@ async function start() {
     const info = ragRetriever.info();
     console.log(`Chat retrieval worker (FAISS): ${ok ? 'READY' : `UNAVAILABLE (${info.reason})`}`);
   });
+  console.log(`Nursery links: ${nurseryLinks.loaded ? `${nurseryLinks.count} plants` : `not loaded (${nurseryLinks.reason}); cards show no buy links`}`);
   const llm = createDefaultGenerator();
   console.log(`Chat generation: ${llm ? llm.providers.join(' -> ') : 'no GEMINI_API_KEY or GROQ_API_KEY — chat answers with the best passage only'}`);
   return app.listen(PORT, () => {

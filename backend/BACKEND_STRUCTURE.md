@@ -38,12 +38,14 @@ backend/
 ├── tests/
 │   ├── chat.test.js               # node:test tests of the chat service with a mocked Gemini
 │   ├── llmProviders.test.js       # node:test tests of the Gemini -> Groq backup chain (mocked, no network)
+│   ├── nurseryLinks.test.js       # node:test tests of the "Where to buy" links (85 rows, never for banned/excluded plants)
 │   └── chat_eval_results*.md      # Output of eval_chat.js (with Gemini / "_no_llm" without a key)
 └── assets/
     ├── data/
     │   ├── sites.json             # 104 Karachi reference sites (GPS, pH, temp, salinity, soil traits)
     │   ├── plants.json            # 85 Karachi plant species profiles & suitability limits
     │   ├── photos.json            # Photo manifest mapping scientific_name -> image, artist, license
+    │   ├── plant_nursery_links.csv # Up to 3 Karachi nursery / online shop links per plant (checked 28 Nov 2026)
     │   └── photos/                # 85 Creative Commons .jpg images served at /static/photos
     ├── knowledge/                 # Chat assistant knowledge base (RAG)
     │   ├── karachi_planting_guide.md  # Supervisor's planting guide (plain-language version)
@@ -85,6 +87,7 @@ backend/
 | `src/services/ragRetriever.js` | Starts `rag_worker.py` with the server and sends it `{ question, k, plants, site_id }` over JSON lines; returns the top passages, or `[]` if the worker is unavailable (10 s timeout per request). |
 | `src/services/chatService.js` | The RAG chat assistant. Retrieves the 6 most similar passages, adds the user's live context (site profile from `site_id`, top-6 plants and excluded plants with reasons from the optional `recommendation` object), and asks the language model (Gemini, or a backup from `llmProviders.js`; temperature 0.2, last 6 history turns) to answer only from them and name its sources. Declines off-topic questions. If no API key is set or every model fails or times out, it returns the best passage (or the user's exclusion reason) with a note; it never returns a 500. |
 | `src/services/mlPredictor.js` | Builds the exact **66-column feature vector** per plant using `schema.json` + `feature_columns.json` (`-1` imputation for `null` traits, `site_` one-hot prefix) and communicates with `predict.py` over JSON lines (with graceful fallback to Stage 2 rule scores if Python ML packages aren't installed). |
+| `src/services/nurseryLinks.js` | Loads `plant_nursery_links.csv` once and gives each top-6 plant a `buy` field: up to 3 links (Karachi-based first) and a Google Maps "plant nursery Karachi" search as a fallback. Display only: it is not a model feature and the rule engine never reads it. `do_not_plant` species and excluded plants never get links; if the CSV is missing, `buy` is `null`. To update the links, edit the CSV and restart the server. |
 | `src/services/llmProviders.js` | The models that write the chat answer, tried in order until one answers: Gemini (`GEMINI_MODEL`), an optional second Gemini model (`GEMINI_FALLBACK_MODEL`, which has its own free-tier quota), then Groq (`GROQ_API_KEY`, `GROQ_MODEL`, OpenAI-compatible API over HTTPS). Each gets its own time limit (Gemini 12 s, Groq 10 s). All receive the same system instruction and passages, so a backup answers by the same rules. |
 | `src/ml/predict.py` | Lightweight Python worker that loads `plantify_model.joblib` once into memory (`--serve` mode) and computes batch `predict_proba()` probabilities in milliseconds. |
 | `src/ml/build_index.py` | Turns `plants.json`, `sites.json`, `karachi_planting_guide.md` (split by `## ` sections, long ones further split) and `project_faq.md` into 80–200-word passages with metadata (id, source_type, title, scientific_name / site_id), embeds them with `BAAI/bge-small-en-v1.5` (normalized) and saves `passages.jsonl` + `index.faiss`. Null traits are written as "unknown"; estimated traits are flagged. Run with `npm run build:knowledge`. |
@@ -94,7 +97,7 @@ backend/
 ### HTTP Routes (`backend/src/routes/`)
 | File | What It Does |
 | :--- | :--- |
-| `src/routes/apiRoutes.js` | Defines all REST endpoints:<br>• `GET /api/health` — Server & model readiness check<br>• `GET /api/sites` — Returns all 104 Karachi sites<br>• `POST /api/nearest-site` — Finds nearest site from `{ lat, lon }`<br>• `GET /api/plants` — Returns all 85 plants with photo URLs & credits<br>• `GET /api/model/info` — Returns training metrics, schema, & 66 feature names<br>• `POST /api/recommend` — Validates inputs and returns Top 6 plants + excluded plants<br>• `POST /api/chat` — RAG chat assistant: `{ question, site_id?, plants?, history?, recommendation? }` → `{ answer, source, sources, mode }` |
+| `src/routes/apiRoutes.js` | Defines all REST endpoints:<br>• `GET /api/health` — Server & model readiness check<br>• `GET /api/sites` — Returns all 104 Karachi sites<br>• `POST /api/nearest-site` — Finds nearest site from `{ lat, lon }`<br>• `GET /api/plants` — Returns all 85 plants with photo URLs & credits<br>• `GET /api/model/info` — Returns training metrics, schema, & 66 feature names<br>• `POST /api/recommend` — Validates inputs and returns Top 6 plants (each with `buy` links) + excluded plants<br>• `POST /api/chat` — RAG chat assistant: `{ question, site_id?, plants?, history?, recommendation? }` → `{ answer, source, sources, mode }` |
 
 ---
 
