@@ -49,7 +49,8 @@ export const CHOICE_QUESTIONS = [
       { id: 'flowers', label: 'Flowers', value: 'ornamental' },
       { id: 'fruit', label: 'Fruit', value: 'fruit' },
       { id: 'hedge', label: 'Hedge', value: 'ornamental' },
-      { id: 'greenery', label: 'Greenery', value: 'carbon' },
+      // Every plant gives greenery, and purpose_carbon is set for very few species, so Greenery means any plant.
+      { id: 'greenery', label: 'Greenery', value: 'any' },
     ],
   },
   {

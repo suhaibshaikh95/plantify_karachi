@@ -80,6 +80,19 @@
   color: var(--color-muted);
 }
 
+.groupTitle {
+  margin-top: var(--space-6, 24px);
+  font-size: var(--text-base, 1rem);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.moreRow {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-5);
+}
+
 .grid {
   display: grid;
   gap: var(--space-4);

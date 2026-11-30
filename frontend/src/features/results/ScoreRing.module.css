@@ -28,8 +28,28 @@
   animation: fill 0.9s var(--ease) both;
 }
 
-.highlight .fill {
+.high .fill {
   stroke: var(--color-primary);
+}
+
+.fair .fill {
+  stroke: var(--color-sun);
+}
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--color-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .value {

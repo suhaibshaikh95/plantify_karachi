@@ -4,6 +4,9 @@ const cors = require('cors');
 const paths = require('./src/config/paths');
 const apiRoutes = require('./src/routes/apiRoutes');
 const { mlPredictor } = require('./src/services/mlPredictor');
+const { ragRetriever } = require('./src/services/ragRetriever');
+const { createDefaultGenerator } = require('./src/services/llmProviders');
+const { nurseryLinks } = require('./src/services/nurseryLinks');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 8000;
@@ -42,10 +45,22 @@ app.use((err, _req, res, _next) => {
 
 async function start() {
   // Warm up Python XGBoost worker on startup (falls back gracefully if Python ML libs are absent)
-  const mlReady = await mlPredictor.init();
+  // XGBoost worker: loads in the background (the first import can be slow on Windows); until it is
+  // ready, /api/recommend uses rule scores.
+  mlPredictor.init().then((ok) => {
+    console.log(`XGBoost worker: ${ok ? 'READY' : `UNAVAILABLE, using rule-score fallback (${mlPredictor.reason})`}`);
+  });
+  // Chat retrieval worker (BGE-small + FAISS): starts in the background; the first run may download the model.
+  ragRetriever.init().then((ok) => {
+    const info = ragRetriever.info();
+    console.log(`Chat retrieval worker (FAISS): ${ok ? 'READY' : `UNAVAILABLE (${info.reason})`}`);
+  });
+  console.log(`Nursery links: ${nurseryLinks.loaded ? `${nurseryLinks.count} plants` : `not loaded (${nurseryLinks.reason}); cards show no buy links`}`);
+  const llm = createDefaultGenerator();
+  console.log(`Chat generation: ${llm ? llm.providers.join(' -> ') : 'no GEMINI_API_KEY or GROQ_API_KEY — chat answers with the best passage only'}`);
   return app.listen(PORT, () => {
     console.log(`Plantify Karachi Node.js backend running at http://localhost:${PORT}`);
-    console.log(`XGBoost worker (.joblib): ${mlReady ? 'READY' : 'UNAVAILABLE (using rule-score fallback)'}`);
+    console.log('Loading the XGBoost model and the chat retrieval worker in the background...');
   });
 }
 

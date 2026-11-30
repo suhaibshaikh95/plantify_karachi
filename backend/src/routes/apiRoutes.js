@@ -5,6 +5,10 @@ const { findNearestSite } = require('../services/geoService');
 const { recommendPlants, formatDisplayName, formatPlantPhoto } = require('../services/hybridEngine');
 const { mlPredictor } = require('../services/mlPredictor');
 const { runPhotoCheck } = require('../services/photoCheckService');
+const { ragRetriever } = require('../services/ragRetriever');
+const { nurseryLinks } = require('../services/nurseryLinks');
+const { createChatService } = require('../services/chatService');
+const { createDefaultGenerator } = require('../services/llmProviders');
 
 const router = express.Router();
 const upload = multer({
@@ -12,12 +16,23 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 },
 });
 
+// Chat assistant (RAG): BGE-small + FAISS retrieval; Gemini writes the answer, with optional backups
+// (GEMINI_FALLBACK_MODEL, then Groq). See services/chatService.js and services/llmProviders.js.
+const llm = createDefaultGenerator();
+const chatService = createChatService({ retriever: ragRetriever, generate: llm, store });
+
 // 1. GET /api/health
 router.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
     service: 'plantify-karachi-api',
     model_ready: mlPredictor.isModelReady(),
+    rag_ready: ragRetriever.isReady(),
+    rag_status: ragRetriever.info().status,
+    gemini_configured: Boolean(process.env.GEMINI_API_KEY),
+    gemini_model: process.env.GEMINI_API_KEY ? llm.modelName : null,
+    llm_configured: Boolean(llm),
+    llm_chain: llm ? llm.providers : [],
     sites_count: store.sites.length,
     plants_count: store.plants.length,
   });
@@ -59,6 +74,13 @@ router.get('/model/info', (_req, res) => {
   });
 });
 
+// "Where to buy in Karachi" for each top-6 plant (display only: added after ranking, never a model input).
+// Excluded plants get no buy links, and buyInfo() returns null for do_not_plant species.
+function withBuyLinks(result) {
+  const add = (list) => (list || []).map((p) => ({ ...p, buy: nurseryLinks.buyInfo(p.scientific_name, p.common_name) }));
+  return { ...result, recommendations: add(result.recommendations), more_options: add(result.more_options) };
+}
+
 // 6. POST /api/recommend
 router.post('/recommend', async (req, res, next) => {
   try {
@@ -84,7 +106,7 @@ router.post('/recommend', async (req, res, next) => {
     }
 
     const result = await recommendPlants(body);
-    return res.json(result);
+    return res.json(withBuyLinks(result));
   } catch (err) {
     return next(err);
   }
@@ -111,13 +133,13 @@ router.post('/photo-check', (req, res) => {
   });
 });
 
-// 8. POST /api/chat (Pending — Phase 2)
-router.post('/chat', (_req, res) => {
-  res.status(501).json({
-    error: 'Chatbot endpoint is pending (Phase 2).',
-    status: 'pending',
-  });
+// 8. POST /api/chat — RAG chat assistant
+// Body: { question, site_id?, plants?, history?, recommendation?: { top6, excluded, site_salinity? } }
+// Reply: { answer, source, sources, mode }. Degrades to a passage answer when Gemini is unavailable;
+// only an empty question gets an error (400).
+router.post('/chat', async (req, res) => {
+  const { status, body } = await chatService.answer(req.body || {});
+  res.status(status).json(body);
 });
 
 module.exports = router;
-

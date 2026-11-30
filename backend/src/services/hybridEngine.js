@@ -2,6 +2,7 @@ const path = require('path');
 const store = require('../data/store');
 const { findNearestSite } = require('./geoService');
 const { mlPredictor } = require('./mlPredictor');
+const { priceBands } = require('./priceBands');
 
 // Weights from supervisor guide (sum = 100) + bonuses (matches engine.js & generate_training_data_v23.py)
 const WEIGHTS = {
@@ -17,13 +18,26 @@ const WEIGHTS = {
   purpose: 8,
   pollution: 4,
 };
-const BONUS_NATIVE = 5;
-const BONUS_GUIDE_GOOD = 5;
-const BONUS_PROVEN = 3;
+// Bonuses are small tie-breakers (v2.6). At +5/+5/+3 they decided the ranking among good plants,
+// so the same native, guide-rated plants won every time.
+const BONUS_NATIVE = 2;
+const BONUS_GUIDE_GOOD = 2;
+const BONUS_PROVEN = 1;
+const SPACE_RANK = { small: 0, medium: 1, large: 2 };
+const SPACE_WORDS = { small: 'a pot/balcony', medium: 'a small yard' };
 const WATER_DAYS_NEEDED = { 1: 1, 3: 3, 5: 7 };
 const PH_MARGIN = 1.0;
 const T_MARGIN = 3.0;
 const UNKNOWN = 0.7;
+
+const TOP_N = 6; // recommendations
+const MIN_SCORE = 70; // only plants with a rule score of at least 70 ("suitable") are shown
+const MIN_MATCHES = 3; // fewer matching plants than this: add suitable plants for other purposes up to 6
+const BUDGET_FALLBACK_N = 3; // nothing fits the budget: show this many of the cheapest suitable plants
+const PROVEN_PH_FLOOR = 0.8; // pH sub-score floor for plants proven in Karachi
+const LOW_CONFIDENCE_FACTOR = 0.95; // score factor for plants whose traits are estimated with low confidence
+// Variety: at most one plant per genus (e.g. not both Salvadora species) in the top 6.
+const genusOf = (plant) => String(plant.scientific_name).split(' ')[0];
 
 const isNA = (v) => v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v)) || v === '';
 const known = (...vals) => vals.every((x) => !isNA(x));
@@ -120,6 +134,10 @@ function evaluatePlant(scenario, p) {
   if (yes(p.needs_large_space) && scenario.space !== 'large') {
     return excluded('space', `space: needs large root space, site is ${scenario.space}`);
   }
+  // Size (v2.6): small (pot/balcony) allows shrubs and small trees; medium (small yard) up to medium trees.
+  if (p.min_space in SPACE_RANK && scenario.space in SPACE_RANK && SPACE_RANK[p.min_space] > SPACE_RANK[scenario.space]) {
+    return excluded('size', `space: grows to about ${p.typical_height_m} m, too big for ${SPACE_WORDS[scenario.space]}`);
+  }
 
   // ---- Stage 2: Sub-scores & rule score (0–100) for explainability
   const sub = {};
@@ -130,6 +148,8 @@ function evaluatePlant(scenario, p) {
       closeness(scenario.t_hottest_month, p.temp_opt_min, p.temp_opt_max, 10)) /
     2;
   sub.ph = band(scenario.ph, p.ph_opt_min, p.ph_opt_max, p.ph_abs_min, p.ph_abs_max, PH_MARGIN);
+  // Plants grown in Karachi for decades evidently tolerate the local (alkaline) pH: at least 0.8.
+  if (Number(p.proven_in_karachi) === 1) sub.ph = Math.max(sub.ph, PROVEN_PH_FLOOR);
 
   const tex = p[`soil_${scenario.texture}`];
   sub.texture = isNA(tex) ? UNKNOWN : tex === 1 ? 1.0 : 0.3;
@@ -143,7 +163,9 @@ function evaluatePlant(scenario, p) {
     sub.fertility = Math.min(sub.fertility, 0.4);
   }
 
-  sub.space = 1.0;
+  // 1.0 when the plant's size suits the space; 0.8 when it is smaller than the space allows, so bigger
+  // plants are preferred on open land and smaller ones in small spaces. Unknown size: 1.0.
+  sub.space = p.min_space in SPACE_RANK && SPACE_RANK[p.min_space] < SPACE_RANK[scenario.space] ? 0.8 : 1.0;
 
   if (isNA(p.low_maintenance)) {
     sub.care = scenario.care === 'rarely' ? UNKNOWN : 1.0;
@@ -170,9 +192,15 @@ function evaluatePlant(scenario, p) {
   score += BONUS_NATIVE * (yes(p.native) ? 1 : 0);
   score += BONUS_GUIDE_GOOD * (p.guide_recommendation === 'good' ? 1 : 0);
   score += BONUS_PROVEN * (Number(p.proven_in_karachi) === 1 ? 1 : 0);
+  // raw_score: the full weighted sum + bonuses WITHOUT the 100 cap, used for ranking (with the cap,
+  // bonuses of up to +13 cancelled the purpose penalty and dozens of plants tied at 100).
+  // Estimated traits must not beat documented ones: low-confidence plants get 95% of the score.
+  const estimated = String(p.trait_confidence || '').toLowerCase() === 'low';
+  if (estimated) score *= LOW_CONFIDENCE_FACTOR;
+  const rawScore = Math.round(score * 10) / 10;
   score = Math.round(Math.min(100.0, score) * 10) / 10;
 
-  return { removed: false, code: '', reason: '', score, sub };
+  return { removed: false, code: '', reason: '', score, raw_score: rawScore, sub, estimated_traits: estimated };
 }
 
 function extractTraits(p) {
@@ -191,6 +219,77 @@ function extractTraits(p) {
     form: p.form || [],
     guide_note: p.guide_note || null,
   };
+}
+
+/** 1 if the plant serves the user's purpose ('any' matches every plant). */
+function purposeMatch(plant, purpose) {
+  // Shrubs (under about 4 m) do not give real shade.
+  if (purpose === 'shade' && plant.size_class === 'shrub') return false;
+  return purpose === 'any' || Number(plant[`purpose_${purpose}`]) === 1;
+}
+
+/**
+ * Orders eligible plants and picks the top 6 plus more_options (Stage 2). Never uses list position.
+ *   modelRanks = true  (model trained on the top-6 label): purpose match, model probability, raw score, name
+ *   modelRanks = false (older model, or model offline):    purpose match, raw score, model probability, name
+ * Only suitable plants (rule score >= 70) are shown. Top 6: plants that serve the purpose, at most one per
+ * genus (skipped plants fill in only if there are not enough genera). 3-5 matches: the list is shorter, no
+ * padding. Fewer than 3: the best suitable plants for other purposes fill up to 6 (purpose_match false).
+ * No suitable plant at all: the best plants that passed the filters (belowSuitable), never an empty list.
+ * more: all other matching suitable plants, in the same order.
+ * Items: { plant, score, raw_score, prob (number or null), purpose_match }.
+ * Returns { top, more, matchingCount, otherPurposeFill, belowSuitable }.
+ */
+function rankEligible(items, { modelRanks = false } = {}) {
+  const p = (x) => (typeof x.prob === 'number' ? x.prob : -1);
+  const byName = (a, b) => (a.plant.scientific_name < b.plant.scientific_name ? -1 : a.plant.scientific_name > b.plant.scientific_name ? 1 : 0);
+  const sorted = [...items].sort((a, b) => {
+    if (a.purpose_match !== b.purpose_match) return a.purpose_match ? -1 : 1;
+    if (modelRanks) {
+      if (p(b) !== p(a)) return p(b) - p(a);
+      if (b.raw_score !== a.raw_score) return b.raw_score - a.raw_score;
+    } else {
+      if (b.raw_score !== a.raw_score) return b.raw_score - a.raw_score;
+      if (p(b) !== p(a)) return p(b) - p(a);
+    }
+    return byName(a, b);
+  });
+  const order = (list) => list.sort((a, b) => sorted.indexOf(a) - sorted.indexOf(b));
+  // Up to n plants, at most one per genus; only if there are not enough genera do skipped plants fill in.
+  const genusPick = (list, n, seen = new Set()) => {
+    const picked = [];
+    const skipped = [];
+    for (const item of list) {
+      if (picked.length === n || seen.has(genusOf(item.plant))) skipped.push(item);
+      else {
+        seen.add(genusOf(item.plant));
+        picked.push(item);
+      }
+    }
+    return order([...picked, ...skipped.slice(0, Math.max(0, n - picked.length))]);
+  };
+  // Only suitable plants (rule score >= 70) are shown.
+  const suitable = sorted.filter((x) => x.score >= MIN_SCORE);
+  const matching = suitable.filter((x) => x.purpose_match);
+  let top = genusPick(matching, TOP_N);
+  // Fewer than 3 plants serve the purpose: add the best suitable plants for other purposes, up to 6
+  // (purpose_match stays false; the app shows them under "No exact match for your purpose here").
+  let otherPurposeFill = false;
+  if (matching.length < MIN_MATCHES) {
+    const fill = genusPick(suitable.filter((x) => !x.purpose_match), TOP_N - top.length, new Set(top.map((x) => genusOf(x.plant))));
+    otherPurposeFill = fill.length > 0;
+    top = [...top, ...fill];
+  }
+  // No suitable plant at all: never return an empty list while any plant passed the safety filters.
+  let belowSuitable = false;
+  if (!top.length && sorted.length) {
+    top = genusPick(sorted, TOP_N);
+    belowSuitable = true;
+  }
+  const inTop = new Set(top);
+  // more: every other matching suitable plant, in the same order.
+  const more = matching.filter((x) => !inTop.has(x));
+  return { top, more, matchingCount: matching.length, otherPurposeFill, belowSuitable };
 }
 
 /**
@@ -234,6 +333,10 @@ async function recommendPlants(reqBody) {
   const scenario = { ...site, ...userFeatures };
   const eligible = [];
   const excluded = [];
+  const overBudget = []; // passed the safety filters but removed by the budget
+  // Budget is a filter only (never a model feature): applied after the safety filters, before ranking.
+  const budget = reqBody.budget ? String(reqBody.budget) : null;
+  const budgetActive = priceBands.isActive(budget);
 
   for (const plant of store.plants) {
     const res = evaluatePlant(scenario, plant);
@@ -244,8 +347,16 @@ async function recommendPlants(reqBody) {
         code: res.code,
         reason: res.reason,
       });
+    } else if (budgetActive && !priceBands.fits(plant.scientific_name, budget)) {
+      overBudget.push({ plant, score: res.score, raw_score: res.raw_score, sub: res.sub, estimated_traits: res.estimated_traits });
+      excluded.push({
+        scientific_name: plant.scientific_name,
+        common_name: formatDisplayName(plant),
+        code: 'budget',
+        reason: priceBands.reasonFor(plant.scientific_name),
+      });
     } else {
-      eligible.push({ plant, score: res.score, sub: res.sub });
+      eligible.push({ plant, score: res.score, raw_score: res.raw_score, sub: res.sub, estimated_traits: res.estimated_traits });
     }
   }
 
@@ -256,35 +367,77 @@ async function recommendPlants(reqBody) {
     eligible.map((item) => item.plant)
   );
 
-  const ranked = eligible.map((item, idx) => {
-    const prob =
-      probabilities && typeof probabilities[idx] === 'number'
-        ? Math.round(probabilities[idx] * 10000) / 10000
-        : Math.round((item.score / 100) * 10000) / 10000;
-
-    return {
-      scientific_name: item.plant.scientific_name,
-      common_name: formatDisplayName(item.plant),
-      probability: prob,
-      score: item.score,
-      sub: item.sub,
-      traits: extractTraits(item.plant),
-      photo: formatPlantPhoto(item.plant.scientific_name),
-    };
+  // The model ranks only if it was trained on the top-6 label (schema target "top6"); the older model
+  // was trained on "suitable" and gives ~1.0 to almost every eligible plant, so there it only breaks ties.
+  const modelRanks = source === 'model' && store.schema.target === 'top6';
+  const items = eligible.map((item, idx) => ({
+    ...item,
+    prob: probabilities && typeof probabilities[idx] === 'number' ? probabilities[idx] : null,
+    purpose_match: purposeMatch(item.plant, userFeatures.purpose),
+  }));
+  const view = (item) => ({
+    scientific_name: item.plant.scientific_name,
+    common_name: formatDisplayName(item.plant),
+    probability: item.prob !== null ? Math.round(item.prob * 10000) / 10000 : Math.round((item.score / 100) * 10000) / 10000,
+    score: item.score,
+    raw_score: item.raw_score,
+    purpose_match: item.purpose_match,
+    estimated_traits: Boolean(item.estimated_traits),
+    sub: item.sub,
+    traits: extractTraits(item.plant),
+    size_class: item.plant.size_class || null,
+    typical_height_m: item.plant.typical_height_m ?? null,
+    ...priceBands.priceOf(item.plant.scientific_name),
+    photo: formatPlantPhoto(item.plant.scientific_name),
   });
+  const ranked = rankEligible(items, { modelRanks });
+  let top = ranked.top.map(view);
+  let moreOptions = ranked.more.map(view);
 
-  // Sort descending by probability, using rule score as secondary tie-breaker
-  ranked.sort((a, b) => {
-    if (b.probability !== a.probability) return b.probability - a.probability;
-    return b.score - a.score;
-  });
+  // Nothing fits the budget: show the 3 cheapest suitable plants (purpose matches first) and say so.
+  let budgetRelaxed = false;
+  if (budgetActive && !top.length && overBudget.length) {
+    const pool = overBudget.map((item) => ({ ...item, prob: null, purpose_match: purposeMatch(item.plant, userFeatures.purpose) }));
+    const suitable = pool.filter((x) => x.score >= MIN_SCORE);
+    const candidates = suitable.length ? suitable : pool;
+    const matching = candidates.filter((x) => x.purpose_match);
+    const cheapest = (matching.length ? matching : candidates)
+      .sort((a, b) => priceBands.lowPrice(a.plant.scientific_name) - priceBands.lowPrice(b.plant.scientific_name) || b.raw_score - a.raw_score)
+      .slice(0, BUDGET_FALLBACK_N);
+    if (cheapest.length) {
+      budgetRelaxed = true;
+      top = cheapest.map(view);
+      moreOptions = [];
+      const shown = new Set(top.map((r) => r.scientific_name));
+      for (let i = excluded.length - 1; i >= 0; i -= 1) if (shown.has(excluded[i].scientific_name)) excluded.splice(i, 1);
+    }
+  }
+
+  let rankingMethod;
+  if (modelRanks) rankingMethod = 'purpose + XGBoost ranking (rule score tie-break)';
+  else if (source === 'model') rankingMethod = 'rules+purpose (model tie-break)';
+  else rankingMethod = 'rules+purpose (model offline)';
 
   return {
     source,
     site,
     distance_km: distanceKm,
     site_salinity: siteSalinity,
-    recommendations: ranked.slice(0, 6),
+    ranking_method: rankingMethod,
+    // Number of suitable plants (score >= 70) that serve the chosen purpose; fewer than 6 -> few_purpose_matches.
+    purpose_match_count: ranked.matchingCount,
+    few_purpose_matches: userFeatures.purpose !== 'any' && ranked.matchingCount < TOP_N,
+    // Fewer than 3 matches: suitable plants for other purposes were added (purpose_match false).
+    other_purpose_fill: !budgetRelaxed && ranked.otherPurposeFill,
+    // No plant reached a score of 70: the best plants that passed the safety filters are shown.
+    below_suitable: !budgetRelaxed && ranked.belowSuitable,
+    // true when the budget filter is on and fewer than 6 plants are left
+    few_budget_matches: budgetActive && eligible.length < TOP_N,
+    // Nothing fitted the budget: recommendations are the 3 cheapest suitable plants (above the budget).
+    budget_relaxed: budgetRelaxed,
+    budget: budgetActive ? budget : null,
+    recommendations: top,
+    more_options: moreOptions,
     excluded,
   };
 }
@@ -294,6 +447,9 @@ module.exports = {
   formatDisplayName,
   formatPlantPhoto,
   evaluatePlant,
+  rankEligible,
+  purposeMatch,
+  genusOf,
   recommendPlants,
 };
 

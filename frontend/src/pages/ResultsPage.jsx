@@ -29,6 +29,8 @@ export default function ResultsPage() {
   const [status, setStatus] = useState(plan.result ? 'success' : 'idle');
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState([]);
+  const [showMore, setShowMore] = useState(false);
+  useEffect(() => setShowMore(false), [plan.result]);
   const [toast, setToast] = useState(null);
   const requestedRef = useRef(false); // send /api/recommend once per visit, even in React StrictMode
 
@@ -67,8 +69,13 @@ export default function ResultsPage() {
   if (!plan.result && !canRequest && !params.get('saved')) return <Navigate to={plan.location ? ROUTES.questions : ROUTES.location} replace />;
 
   const recommendations = result?.recommendations || [];
+  const moreOptions = result?.more_options || [];
+  const listed = showMore ? [...recommendations, ...moreOptions] : recommendations;
   const showFilters = recommendations.some((p) => p.traits);
-  const shown = filters.length ? recommendations.filter((p) => filters.every((f) => p.traits?.[f])) : recommendations;
+  const shown = filters.length ? listed.filter((p) => filters.every((f) => p.traits?.[f])) : listed;
+  // Plants that serve the purpose first; plants for other purposes (added when fewer than 3 match) under their own heading.
+  const shownMatching = shown.filter((p) => p.purpose_match !== false);
+  const shownOther = shown.filter((p) => p.purpose_match === false);
   const filterWords = RESULT_FILTERS.filter((f) => filters.includes(f.key)).map((f) => f.label.toLowerCase()).join(' + ');
   const isSaved = !!(saved && plan.result && JSON.stringify(saved.plan?.result) === JSON.stringify(plan.result));
 
@@ -161,19 +168,59 @@ export default function ResultsPage() {
                   <h2 className={styles.listTitle}>{filters.length ? 'Filtered' : 'Recommended'}</h2>
                   {showFilters && <FilterBar active={filters} onToggle={toggleFilter} />}
                 </div>
+                {result.budget_relaxed ? (
+                  <p className={styles.filterNote}>Nothing fits this budget here; the cheapest suitable options are:</p>
+                ) : (
+                  result.few_budget_matches && (
+                    <p className={styles.filterNote}>Few plants fit this budget here. Try a higher budget to see more options.</p>
+                  )
+                )}
+                {result.below_suitable && (
+                  <p className={styles.filterNote}>No plant scores 70 or more here; these are the closest options.</p>
+                )}
+                {result.few_purpose_matches && result.purpose_match_count !== 0 && (
+                  <p className={styles.filterNote}>
+                    {result.purpose_match_count === null
+                      ? 'Few plants suit this purpose at your site.'
+                      : `Only ${plural(result.purpose_match_count, 'plant')} ${result.purpose_match_count === 1 ? 'suits' : 'suit'} this purpose at your site.`}
+                  </p>
+                )}
                 {filters.length > 0 && (
                   <p className={styles.filterNote} aria-live="polite">
                     {shown.length
-                      ? `${shown.length} of your ${plural(recommendations.length, 'plant')} ${shown.length === 1 ? 'is' : 'are'} ${filterWords}.`
+                      ? `${shown.length} of your ${plural(listed.length, 'plant')} ${shown.length === 1 ? 'is' : 'are'} ${filterWords}.`
                       : `None of your plants are ${filterWords}. Remove a filter to see them all.`}
                   </p>
                 )}
-                <div className={styles.grid}>
-                  {shown.map((p, i) => (
-                    <PlantCard key={p.scientific_name} plant={p} rank={i} />
-                  ))}
-                </div>
+                {shownMatching.length > 0 && (
+                  <div className={styles.grid}>
+                    {shownMatching.map((p, i) => (
+                      <PlantCard key={p.scientific_name} plant={p} rank={i} />
+                    ))}
+                  </div>
+                )}
+                {shownOther.length > 0 && (
+                  <>
+                    <h3 className={styles.groupTitle}>No exact match for your purpose here: these will still grow well</h3>
+                    <div className={styles.grid}>
+                      {shownOther.map((p, i) => (
+                        <PlantCard key={p.scientific_name} plant={p} rank={shownMatching.length + i} />
+                      ))}
+                    </div>
+                  </>
+                )}
+                {moreOptions.length > 0 && (
+                  <div className={styles.moreRow}>
+                    <Button variant="secondary" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>
+                      {showMore ? 'Show fewer plants' : `+ ${moreOptions.length} more ${moreOptions.length === 1 ? 'plant' : 'plants'} that can grow here`}
+                    </Button>
+                  </div>
+                )}
               </>
+            ) : result.few_purpose_matches && result.purpose_match_count === 0 ? (
+              <Notice tone="warning" title="No plants suit this purpose at your site">
+                Plants for other purposes can still grow here. Choose another purpose, or edit your other answers.
+              </Notice>
             ) : (
               <Notice tone="warning" title="None of the plants passed every safety and survival check">
                 More watering days or a larger space usually helps. Edit your answers and try again.

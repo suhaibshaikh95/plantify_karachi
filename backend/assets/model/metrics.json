@@ -1,62 +1,134 @@
 {
-  "XGBoost": {
-    "accuracy": 0.9998655462184874,
-    "precision": 0.9997539975399754,
-    "recall": 0.9999507898233355,
-    "f1": 0.9998523839984255,
-    "roc_auc": 0.9999999331823638,
-    "top6_overlap": 0.5063492063492063,
+  "RandomForest": {
+    "accuracy": 0.9893333333333333,
+    "precision": 0.9721904761904762,
+    "recall": 0.8636209813874789,
+    "f1": 0.9146953405017921,
+    "roc_auc": 0.9979376472217246,
+    "top6_overlap": 0.8796825396825396,
+    "target": "top6",
+    "share_p_ge_0999_all_rows": 0.00031372549019607844,
+    "share_p_ge_0999_suitable_rows": 0.000985152346773626,
+    "scenarios_with_6_or_more_p_ge_0999": 0.0,
+    "backend_ranking_top6_overlap": 0.955873015873016,
     "confusion_matrix": [
       [
-        24299,
-        5
+        41597,
+        73
       ],
       [
-        1,
-        20320
+        403,
+        2552
       ]
     ],
     "top10_features": [
       {
-        "feature": "ph_opt_max",
-        "importance": 0.15049372613430023
-      },
-      {
-        "feature": "do_not_plant",
-        "importance": 0.1452215164899826
-      },
-      {
         "feature": "site_salinity",
-        "importance": 0.11136686056852341
+        "importance": 0.08145718814020131
       },
       {
-        "feature": "salt_tolerance",
-        "importance": 0.10676626116037369
-      },
-      {
-        "feature": "needs_large_space",
-        "importance": 0.08981043100357056
-      },
-      {
-        "feature": "water_need",
-        "importance": 0.07525146007537842
+        "feature": "purpose_match",
+        "importance": 0.06136074132792112
       },
       {
         "feature": "site_space_large",
-        "importance": 0.0566820427775383
+        "importance": 0.04867389104314554
       },
       {
-        "feature": "guide_good",
-        "importance": 0.03864865377545357
+        "feature": "site_space_small",
+        "importance": 0.045703898701036756
       },
       {
         "feature": "water_days",
-        "importance": 0.03646465018391609
+        "importance": 0.045668972831261735
       },
       {
-        "feature": "low_maintenance",
-        "importance": 0.03193433955311775
+        "feature": "salt_tolerance",
+        "importance": 0.04542420333827505
+      },
+      {
+        "feature": "site_purpose_ornamental",
+        "importance": 0.04309938766375133
+      },
+      {
+        "feature": "site_space_medium",
+        "importance": 0.04116068615534697
+      },
+      {
+        "feature": "site_purpose_fruit",
+        "importance": 0.03986057355201104
+      },
+      {
+        "feature": "ph_abs_max",
+        "importance": 0.030953323087682512
       }
     ]
-  }
+  },
+  "XGBoost": {
+    "accuracy": 0.9944201680672269,
+    "precision": 0.9652682255845942,
+    "recall": 0.9499153976311336,
+    "f1": 0.9575302746034453,
+    "roc_auc": 0.999439248921,
+    "top6_overlap": 0.9092063492063492,
+    "target": "top6",
+    "share_p_ge_0999_all_rows": 0.0025098039215686275,
+    "share_p_ge_0999_suitable_rows": 0.007881218774189009,
+    "scenarios_with_6_or_more_p_ge_0999": 0.0,
+    "backend_ranking_top6_overlap": 0.973968253968254,
+    "confusion_matrix": [
+      [
+        41569,
+        101
+      ],
+      [
+        148,
+        2807
+      ]
+    ],
+    "top10_features": [
+      {
+        "feature": "salt_tolerance",
+        "importance": 0.10880225896835327
+      },
+      {
+        "feature": "purpose_match",
+        "importance": 0.09627319872379303
+      },
+      {
+        "feature": "ph_opt_max",
+        "importance": 0.05978560447692871
+      },
+      {
+        "feature": "purpose_ornamental",
+        "importance": 0.04716389626264572
+      },
+      {
+        "feature": "guide_good",
+        "importance": 0.04289202392101288
+      },
+      {
+        "feature": "fertility_high",
+        "importance": 0.03548892214894295
+      },
+      {
+        "feature": "temp_abs_max",
+        "importance": 0.03410443291068077
+      },
+      {
+        "feature": "site_space_large",
+        "importance": 0.0328361913561821
+      },
+      {
+        "feature": "water_need",
+        "importance": 0.032173041254282
+      },
+      {
+        "feature": "site_purpose_ornamental",
+        "importance": 0.031256865710020065
+      }
+    ]
+  },
+  "best_model": "XGBoost",
+  "dataset_version": "v2.7"
 }

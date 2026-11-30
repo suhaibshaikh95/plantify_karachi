@@ -111,7 +111,7 @@
   transition: transform 0.2s;
 }
 
-.card[open] .chev {
+.disclosure[open] .chev {
   transform: rotate(180deg);
 }
 
@@ -202,7 +202,7 @@
     transform: translateY(-2px);
   }
 
-  .card[open]:hover {
+  .card:has(.disclosure[open]):hover {
     transform: none;
   }
 

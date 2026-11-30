@@ -56,6 +56,8 @@
     "purpose_fruit",
     "purpose_ornamental",
     "purpose_carbon",
+    "typical_height_m",
+    "min_space_rank",
     "guide_good",
     "purpose_match"
   ],
@@ -68,6 +70,6 @@
     "care",
     "purpose"
   ],
-  "target": "suitable",
-  "evaluation_only_not_feature": "top6"
+  "target": "top6",
+  "also_reported_not_feature": "suitable"
 }

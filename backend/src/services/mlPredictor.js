@@ -1,9 +1,15 @@
-const fs = require('fs');
-const path = require('path');
 const { spawn } = require('child_process');
 const readline = require('readline');
 const paths = require('../config/paths');
 const store = require('../data/store');
+const { resolvePythonBin } = require('../config/python');
+
+// The first import of numpy / scikit-learn / xgboost on Windows (with antivirus scanning) can take
+// a minute or more, so the worker loads in the background with a generous limit...
+const STARTUP_TIMEOUT_MS = Number(process.env.ML_STARTUP_TIMEOUT_MS) || 600000;
+// ...and a recommendation that arrives while it is still loading waits at most this long, then uses
+// rule scores for that one request (the worker keeps loading for the next ones).
+const REQUEST_WAIT_MS = Number(process.env.ML_REQUEST_WAIT_MS) || 20000;
 
 const MISSING_VALUE = -1;
 
@@ -38,7 +44,9 @@ function buildFeatureVector(site, userFeatures, plant) {
   for (const col of schema.plant_features) {
     if (col === 'purpose_match') {
       const p = userFeatures.purpose;
-      rowMap[col] = p === 'any' || Number(plant[`purpose_${p}`]) === 1 ? 1 : 0;
+      // Same rule as hybridEngine.purposeMatch: shrubs are not a shade match.
+      const shrubShade = p === 'shade' && plant.size_class === 'shrub';
+      rowMap[col] = !shrubShade && (p === 'any' || Number(plant[`purpose_${p}`]) === 1) ? 1 : 0;
     } else {
       rowMap[col] = isMissing(plant[col]) ? MISSING_VALUE : Number(plant[col]);
     }
@@ -62,22 +70,6 @@ function buildFeatureVector(site, userFeatures, plant) {
   });
 }
 
-function resolvePythonBin() {
-  if (process.env.PYTHON_BIN) return process.env.PYTHON_BIN;
-  const venvCandidates = [
-    path.resolve(paths.BACKEND_ROOT, '.venv', 'bin', 'python3'),
-    path.resolve(paths.BACKEND_ROOT, '.venv', 'bin', 'python'),
-    path.resolve(paths.BACKEND_ROOT, '.venv', 'Scripts', 'python.exe'),
-    path.resolve(paths.BACKEND_ROOT, '..', '.venv', 'bin', 'python3'),
-    path.resolve(paths.BACKEND_ROOT, '..', '.venv', 'bin', 'python'),
-    path.resolve(paths.BACKEND_ROOT, '..', '.venv', 'Scripts', 'python.exe'),
-  ];
-  for (const candidate of venvCandidates) {
-    if (fs.existsSync(candidate)) return candidate;
-  }
-  return process.platform === 'win32' ? 'python' : 'python3';
-}
-
 class MlPredictor {
   constructor() {
     this.worker = null;
@@ -85,6 +77,7 @@ class MlPredictor {
     this.failed = false;
     this.pending = [];
     this.initPromise = null;
+    this.reason = null;
   }
 
   async init() {
@@ -98,6 +91,7 @@ class MlPredictor {
       let child;
 
       const failWorker = (reason) => {
+        this.reason = `${reason} [python: ${pyBin}]`;
         this.failed = true;
         this.ready = false;
         this.worker = null;
@@ -124,7 +118,7 @@ class MlPredictor {
 
       child.on('error', (err) => failWorker(`Python worker spawn failed: ${err.message}`));
       child.on('exit', (code) => {
-        if (!this.ready) failWorker(`Python worker exited early (code ${code})`);
+        if (!this.ready) failWorker(`Python worker exited early (code ${code}): ${stderrBuf.trim().split('\n').pop() || 'no stderr'}`);
         else {
           this.ready = false;
           this.worker = null;
@@ -163,9 +157,9 @@ class MlPredictor {
       setTimeout(() => {
         if (!settled) {
           child.kill();
-          failWorker(`Python worker startup timeout (${stderrBuf.trim() || 'no stderr'})`);
+          failWorker(`Python worker startup timeout (${stderrBuf.trim().split('\n').pop() || 'no stderr'})`);
         }
-      }, 5000);
+      }, STARTUP_TIMEOUT_MS);
     });
 
     return this.initPromise;
@@ -174,7 +168,7 @@ class MlPredictor {
   async predictBatch(site, userFeatures, eligiblePlants) {
     if (!eligiblePlants.length) return { source: 'model', probabilities: [] };
 
-    const ok = await this.init();
+    const ok = this.ready || (await Promise.race([this.init(), new Promise((r) => setTimeout(() => r(false), REQUEST_WAIT_MS))]));
     if (!ok || !this.worker) {
       return { source: 'rules_fallback', probabilities: null };
     }
