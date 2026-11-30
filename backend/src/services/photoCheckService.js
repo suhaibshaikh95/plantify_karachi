@@ -60,7 +60,7 @@ async function resizePhoto(buffer) {
  * Returns parsed checks object or null on missing config / timeout / error.
  */
 async function analyzePhotoWithGemini(jpegBuffer) {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const apiKey = (process.env.photo_consitency_api_key || '').trim();
   const primaryModel = (process.env.GEMINI_MODEL || '').trim();
   if (!apiKey || !primaryModel) {
     return null;
@@ -213,7 +213,7 @@ async function runPhotoCheck(fileBuffer, answers = {}) {
   if (!fileBuffer || !Buffer.isBuffer(fileBuffer) || fileBuffer.length === 0) {
     return { skipped: true };
   }
-  const hasGemini = Boolean((process.env.GEMINI_API_KEY || '').trim() && (process.env.GEMINI_MODEL || '').trim());
+  const hasGemini = Boolean((process.env.photo_consitency_api_key || '').trim() && (process.env.GEMINI_MODEL || '').trim());
   if (!hasGemini) {
     return { skipped: true };
   }
