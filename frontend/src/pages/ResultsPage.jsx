@@ -8,7 +8,9 @@ import Icon from '../components/ui/Icon';
 import Notice from '../components/ui/Notice';
 import SiteSummary from '../features/results/SiteSummary';
 import FilterBar from '../features/results/FilterBar';
-import PlantCard from '../features/results/PlantCard';
+import FeaturedPlantCard from '../features/results/FeaturedPlantCard';
+import CompactPlantCard from '../features/results/CompactPlantCard';
+import PlantDetails from '../features/results/PlantDetails';
 import ExcludedList from '../features/results/ExcludedList';
 import ResultsSkeleton from '../features/results/ResultsSkeleton';
 import { usePlan, useRecommendRequest } from '../context/PlanContext';
@@ -20,6 +22,8 @@ import { ROUTES } from '../constants/routes';
 import { plural, siteName } from '../utils/format';
 import styles from './ResultsPage.module.css';
 
+const FEATURED_N = 3;
+
 export default function ResultsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -30,6 +34,7 @@ export default function ResultsPage() {
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState([]);
   const [showMore, setShowMore] = useState(false);
+  const [openPlant, setOpenPlant] = useState(null); // plant shown in the details panel
   useEffect(() => setShowMore(false), [plan.result]);
   const [toast, setToast] = useState(null);
   const requestedRef = useRef(false); // send /api/recommend once per visit, even in React StrictMode
@@ -76,6 +81,9 @@ export default function ResultsPage() {
   // Plants that serve the purpose first; plants for other purposes (added when fewer than 3 match) under their own heading.
   const shownMatching = shown.filter((p) => p.purpose_match !== false);
   const shownOther = shown.filter((p) => p.purpose_match === false);
+  // The best 3 get large cards; the rest (and the "more plants" list) a grid of small cards.
+  const featured = shownMatching.slice(0, FEATURED_N);
+  const alsoGood = shownMatching.slice(FEATURED_N);
   const filterWords = RESULT_FILTERS.filter((f) => filters.includes(f.key)).map((f) => f.label.toLowerCase()).join(' + ');
   const isSaved = !!(saved && plan.result && JSON.stringify(saved.plan?.result) === JSON.stringify(plan.result));
 
@@ -165,7 +173,13 @@ export default function ResultsPage() {
             {recommendations.length > 0 ? (
               <>
                 <div className={styles.listHead}>
-                  <h2 className={styles.listTitle}>{filters.length ? 'Filtered' : 'Recommended'}</h2>
+                  <div>
+                    <p className={styles.eyebrow}>
+                      <span className={styles.dot} aria-hidden="true" />
+                      {filters.length ? 'Filtered' : 'Your recommendations'}
+                    </p>
+                    <h2 className={styles.listTitle}>Best for your plot</h2>
+                  </div>
                   {showFilters && <FilterBar active={filters} onToggle={toggleFilter} />}
                 </div>
                 {result.budget_relaxed ? (
@@ -192,21 +206,31 @@ export default function ResultsPage() {
                       : `None of your plants are ${filterWords}. Remove a filter to see them all.`}
                   </p>
                 )}
-                {shownMatching.length > 0 && (
-                  <div className={styles.grid}>
-                    {shownMatching.map((p, i) => (
-                      <PlantCard key={p.scientific_name} plant={p} rank={i} />
+                {featured.length > 0 && (
+                  <div className={styles.featured}>
+                    {featured.map((p, i) => (
+                      <FeaturedPlantCard key={p.scientific_name} plant={p} rank={i} onOpen={setOpenPlant} />
                     ))}
                   </div>
+                )}
+                {alsoGood.length > 0 && (
+                  <>
+                    <h3 className={styles.groupTitle}>Also great for your plot</h3>
+                    <ul className={styles.compactGrid}>
+                      {alsoGood.map((p, i) => (
+                        <CompactPlantCard key={p.scientific_name} plant={p} rank={i} onOpen={setOpenPlant} />
+                      ))}
+                    </ul>
+                  </>
                 )}
                 {shownOther.length > 0 && (
                   <>
                     <h3 className={styles.groupTitle}>No exact match for your purpose here: these will still grow well</h3>
-                    <div className={styles.grid}>
+                    <ul className={styles.compactGrid}>
                       {shownOther.map((p, i) => (
-                        <PlantCard key={p.scientific_name} plant={p} rank={shownMatching.length + i} />
+                        <CompactPlantCard key={p.scientific_name} plant={p} rank={i} onOpen={setOpenPlant} />
                       ))}
-                    </div>
+                    </ul>
                   </>
                 )}
                 {moreOptions.length > 0 && (
@@ -240,6 +264,8 @@ export default function ResultsPage() {
           </section>
         </div>
       )}
+
+      <PlantDetails plant={openPlant} onClose={() => setOpenPlant(null)} />
 
       {toast && (
         <div className={styles.toast} role="status">

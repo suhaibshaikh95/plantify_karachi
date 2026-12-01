@@ -78,7 +78,10 @@ frontend/
     │   ├── results/
     │   │   ├── SiteSummary.jsx   Site facts (salinity, pH, texture, temperature) and notes
     │   │   ├── FilterBar.jsx     Native / Low water / … filter chips
-    │   │   ├── PlantCard.jsx     Plant photo, name, score, reason, tags, "Why this score"
+    │   │   ├── FeaturedPlantCard.jsx  Top 3: large card (photo, why, suitability, price, where to buy, Details)
+    │   │   ├── CompactPlantCard.jsx   Other plants: small card (photo, name, price, score); opens the details
+    │   │   ├── PlantDetails.jsx       Details panel (<dialog>): photo credit, "Why this score", nursery links
+    │   │   ├── plantLinks.js          Helpers: best "where to buy" link, short price
     │   │   ├── PlantPhoto.jsx    Backend photo, with a tree/shrub/palm icon until it loads
     │   │   ├── ScoreRing.jsx     Circular 0–100 score gauge
     │   │   ├── ExcludedList.jsx  "Not recommended here" with reasons
