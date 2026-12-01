@@ -7,6 +7,11 @@ export async function getSites({ signal } = {}) {
   return Array.isArray(data) ? data : data?.sites || [];
 }
 
+/** GET /api/boundary: Karachi GeoJSON boundary for the map outline. */
+export function getBoundary({ signal } = {}) {
+  return request('/api/boundary', { signal });
+}
+
 /** POST /api/nearest-site: { site, distance_km } for a point. */
 export function getNearestSite(lat, lon) {
   return request('/api/nearest-site', { method: 'POST', body: { lat, lon } });

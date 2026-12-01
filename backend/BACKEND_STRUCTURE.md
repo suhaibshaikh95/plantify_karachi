@@ -19,12 +19,14 @@ backend/
 │   ├── data/
 │   │   └── store.js               # Loads JSON data & model schemas into memory at startup
 │   ├── services/
-│   │   ├── geoService.js          # Haversine distance calculation & nearest Karachi site lookup
+│   │   ├── geoService.js          # Haversine distance, 5 km MST-bridged Karachi boundary check/GeoJSON, & nearest site lookup
 │   │   ├── hybridEngine.js        # Salinity logic, Stage 1 rule filter, Stage 2 scoring, purpose-first top-6 ranking
 │   │   ├── mlPredictor.js         # Builds 68-column feature vectors & manages XGBoost worker process
 │   │   ├── ragRetriever.js        # Manages the chat retrieval worker (rag_worker.py) over JSON lines
 │   │   ├── chatService.js         # Chat assistant: retrieval + user context + model answer + fallbacks
 │   │   ├── priceBands.js          # Sapling prices + optional budget filter (not a model feature)
+│   │   ├── nurseryLinks.js        # Karachi nursery & online shop links per plant (not a model feature)
+│   │   ├── photoCheckService.js   # Gemini vision sanity check for uploaded site photos
 │   │   └── llmProviders.js        # Answer writers: Gemini, backup Gemini model, Groq, tried in order
 │   ├── ml/
 │   │   ├── predict.py             # Python worker that loads the XGBoost model (.json, else .joblib) & returns probabilities
@@ -33,7 +35,7 @@ backend/
 │   │   └── requirements.txt       # Python dependencies (joblib, numpy, scikit-learn, xgboost,
 │   │                              #   sentence-transformers, faiss-cpu)
 │   └── routes/
-│       └── apiRoutes.js           # Express router implementing all 7 endpoints (incl. POST /api/chat)
+│       └── apiRoutes.js           # Express router implementing all 9 endpoints (incl. /api/boundary, /api/photo-check, /api/chat)
 ├── scripts/
 │   ├── build_knowledge.js         # npm run build:knowledge (chat passages + FAISS index)
 │   ├── diversity_check.js         # npm run check:diversity (112,320 recommendations, before/after report)
@@ -44,9 +46,12 @@ backend/
 │   ├── chat.test.js               # node:test tests of the chat service with a mocked Gemini
 │   ├── llmProviders.test.js       # node:test tests of the Gemini -> Groq backup chain (mocked, no network)
 │   ├── ranking.test.js            # node:test tests of the top-6 ranking and the safety filters (model stubbed)
-│   ├── diversity_results.md       # Before/after output of scripts/diversity_check.js (+ diversity_*.json; fix 1: *_fix1*)
+│   ├── safety.test.js             # node:test exhaustive safety suite across all 104 sites x answer grid & 5 km boundary check
+│   ├── safety_results.md          # Summary table from safety.test.js (rules fallback & ML modes, for thesis)
+│   ├── diversity_results.md       # Before/after output of scripts/diversity_check.js
 │   ├── nurseryLinks.test.js       # node:test tests of the "Where to buy" links (85 rows, never for banned/excluded plants)
-│   └── chat_eval_results*.md      # Output of eval_chat.js (with Gemini / "_no_llm" without a key)
+│   ├── photo_check_eval.md        # Evaluation notes for the Gemini photo sanity check
+│   └── chat_eval_results.md       # Output of eval_chat.js (with Gemini)
 └── assets/
     ├── data/
     │   ├── sites.json             # 104 Karachi reference sites (GPS, pH, temp, salinity, soil traits)
@@ -93,13 +98,14 @@ backend/
 ### Core Business Logic & ML Inference (`backend/src/services/`, `backend/src/ml/`)
 | File | What It Does |
 | :--- | :--- |
-| `src/services/geoService.js` | Implements `haversineKm()` and `findNearestSite()` to match any `(lat, lon)` coordinate from photo EXIF, GPS, or map pin drop to the closest of the 104 Karachi sites. |
+| `src/services/geoService.js` | Implements `haversineKm()`, `findNearestSite()`, `isInKarachi()`, and `getBoundaryGeoJson()`. Matches `(lat, lon)` to the closest of the 104 Karachi sites, validates points against the merged `5 km` coverage zone (sites + Prim's MST corridor bridges for sparse NE sites + interior hole fill), and exports the single continuous `MultiLineString` GeoJSON border for the map. |
 | `src/services/hybridEngine.js` | Runs the core recommendation pipeline: computes effective `site_salinity` from `salt_signs`, runs **Stage 1** deterministic safety/environmental exclusions (`do_not_plant`, `poisonous`, `salinity`, `ph`, `temperature`, `water`, `space`), calculates explainability `sub` scores, the displayed `score` (capped at 100) and the uncapped `raw_score`, invokes Stage 2 ML predictions, ranks the top 6 (see **Ranking** below), and attaches `traits` + `photo` URLs/credits. |
 | `src/services/ragRetriever.js` | Starts `rag_worker.py` with the server and sends it `{ question, k, plants, site_id }` over JSON lines; returns the top passages, or `[]` if the worker is unavailable (10 s timeout per request). |
 | `src/services/chatService.js` | The RAG chat assistant. Retrieves the 6 most similar passages, adds the user's live context (site profile from `site_id`, top-6 plants and excluded plants with reasons from the optional `recommendation` object), and asks the language model (Gemini, or a backup from `llmProviders.js`; temperature 0.2, last 6 history turns) to answer only from them and name its sources. Declines off-topic questions. If no API key is set or every model fails or times out, it returns the best passage (or the user's exclusion reason) with a note; it never returns a 500. |
 | `src/services/mlPredictor.js` | Builds the exact **68-column feature vector** per plant using `schema.json` + `feature_columns.json` (`-1` imputation for `null` traits, `site_` one-hot prefix) and communicates with `predict.py` over JSON lines (with graceful fallback to Stage 2 rule scores if Python ML packages aren't installed). |
 | `src/services/priceBands.js` | Loads `plant_price_bands.csv` once: `price_band` and `typical_sapling_price_pkr` for each plant in the response, and the optional budget filter (`under_500` → low, `500_2000` → low + medium). A filter only, never a model feature. Missing CSV: no budget filter. |
 | `src/services/nurseryLinks.js` | Loads `plant_nursery_links.csv` once and gives each top-6 plant a `buy` field: up to 3 links (Karachi-based first) and a Google Maps "plant nursery Karachi" search as a fallback. Display only: it is not a model feature and the rule engine never reads it. `do_not_plant` species and excluded plants never get links; if the CSV is missing, `buy` is `null`. To update the links, edit the CSV and restart the server. |
+| `src/services/photoCheckService.js` | Runs a Gemini vision sanity check on uploaded site photos (detecting indoor/non-planting/invalid scenes before running recommendations). |
 | `src/services/llmProviders.js` | The models that write the chat answer, tried in order until one answers: Gemini (`GEMINI_MODEL`), an optional second Gemini model (`GEMINI_FALLBACK_MODEL`, which has its own free-tier quota), then Groq (`GROQ_API_KEY`, `GROQ_MODEL`, OpenAI-compatible API over HTTPS). Each gets its own time limit (Gemini 12 s, Groq 10 s). All receive the same system instruction and passages, so a backup answers by the same rules. |
 | `src/ml/predict.py` | Lightweight Python worker that loads the model once (`--serve` mode): `plantify_model.json` if present (XGBoost's own format, works on any XGBoost version, does not import scikit-learn), else `plantify_model.joblib`; computes batch probabilities in milliseconds. |
 | `src/ml/build_index.py` | Turns `plants.json`, `sites.json`, `karachi_planting_guide.md` (split by `## ` sections, long ones further split) and `project_faq.md` into 80–200-word passages with metadata (id, source_type, title, scientific_name / site_id), embeds them with `BAAI/bge-small-en-v1.5` (normalized) and saves `passages.jsonl` + `index.faiss`. Null traits are written as "unknown"; estimated traits are flagged. Run with `npm run build:knowledge`. |
@@ -109,7 +115,7 @@ backend/
 ### HTTP Routes (`backend/src/routes/`)
 | File | What It Does |
 | :--- | :--- |
-| `src/routes/apiRoutes.js` | Defines all REST endpoints:<br>• `GET /api/health` — Server & model readiness check<br>• `GET /api/sites` — Returns all 104 Karachi sites<br>• `POST /api/nearest-site` — Finds nearest site from `{ lat, lon }`<br>• `GET /api/plants` — Returns all 85 plants with photo URLs & credits<br>• `GET /api/model/info` — Returns training metrics, schema, & 68 feature names<br>• `POST /api/recommend` — Validates inputs and returns the top 6 plants and 6 `more_options` (each with `buy` links and price) + excluded plants<br>• `POST /api/chat` — RAG chat assistant: `{ question, site_id?, plants?, history?, recommendation? }` → `{ answer, source, sources, mode }` |
+| `src/routes/apiRoutes.js` | Defines all 9 REST endpoints:<br>• `GET /api/health` — Server & model readiness check<br>• `GET /api/sites` — Returns all 104 Karachi sites<br>• `GET /api/boundary` — Returns the merged `5 km` Karachi coverage GeoJSON contour (`MultiLineString`)<br>• `POST /api/nearest-site` — Finds nearest site from `{ lat, lon }` (returns `422` outside coverage)<br>• `GET /api/plants` — Returns all 85 plants with photo URLs & credits<br>• `GET /api/model/info` — Returns training metrics, schema, & 68 feature names<br>• `POST /api/recommend` — Validates inputs (`422` outside coverage) and returns the top 6 plants and 6 `more_options` (each with `buy` links and price) + excluded plants<br>• `POST /api/photo-check` — Checks uploaded site photo with `photoCheckService.js`<br>• `POST /api/chat` — RAG chat assistant: `{ question, site_id?, plants?, history?, recommendation? }` → `{ answer, source, sources, mode }` |
 
 ---
 
@@ -204,8 +210,8 @@ the CSV the budget filter is skipped.
 
 `npm run check:diversity` runs 112,320 recommendations (104 sites x water 1/2/3/5/7 x space x care x
 4 purposes x children x salt signs none/crust/three) without a budget and again for each budget, and
-writes `tests/diversity_results.md` (before vs after; the first fix is in `diversity_results_fix1.md`).
-After v2.7 (`tests/diversity_results.md`; earlier runs in `diversity_results_fix1.md` and `_fix2.md`):
+writes `tests/diversity_results.md` (before vs after).
+After v2.7 (`tests/diversity_results.md`):
 0 empty lists (was 11.2%), 0 cards below 70, Neem in 66% of non-saline shade lists on a yard or open land
 (was 0.5%), 0 shrubs counted as shade, 0 plants too big for the space, 0 above the budget, 0 banned or
 poisonous, purpose match 100% when 6 matching plants are eligible, space changes the list in 93% of cases.
@@ -254,8 +260,8 @@ It prints how many passages came from each source. The first run downloads `BAAI
 ### Tests
 
 ```bash
-npm test             # chat, backup-chain, ranking/safety and nursery-link tests (no network, no key)
+npm test                 # chat, backup-chain, ranking, nursery-link, and exhaustive safety tests -> tests/safety_results.md
 npm run check:diversity  # 112,320 recommendations x 3 budgets -> tests/diversity_results.md (about 8 min, needs the Python model)
-npm run eval:chat    # with the server running: 20 fixed questions -> tests/chat_eval_results.md
+npm run eval:chat        # with the server running: 20 fixed questions -> tests/chat_eval_results.md
 ```
 

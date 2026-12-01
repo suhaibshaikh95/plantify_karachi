@@ -6,6 +6,7 @@ import StepProgress from '../components/ui/StepProgress';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Notice from '../components/ui/Notice';
+import Mascot from '../components/mascot/Mascot';
 import SaltSignsCard from '../features/questions/SaltSignsCard';
 import ChoiceQuestion from '../features/questions/ChoiceQuestion';
 import QuestionsSkeleton from '../features/questions/QuestionsSkeleton';
@@ -180,10 +181,18 @@ export default function QuestionsPage() {
     );
   }
 
+  const allAnswered = CHOICE_QUESTIONS.every((q) => !q.required || answers[q.key] !== undefined);
+  const mascotPose = missing.length > 0 ? 'think' : allAnswered ? 'point' : 'listen';
+
   return (
     <div className={`container page-enter ${styles.page}`}>
       <StepProgress current={2} />
-      <PageHeader backTo={ROUTES.location} title="About your site" subtitle="Quick site questions. Sea distance is checked automatically from GPS." />
+      <PageHeader
+        backTo={ROUTES.location}
+        title="About your site"
+        subtitle="Quick site questions. Sea distance is checked automatically from GPS."
+        action={<Mascot pose={mascotPose} size={64} toward="right" />}
+      />
 
       <SaltSignsCard values={answers.salt_signs} onChange={handleSaltSign} />
 

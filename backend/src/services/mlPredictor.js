@@ -90,7 +90,10 @@ class MlPredictor {
       let settled = false;
       let child;
 
+      let startupTimer = null;
+
       const failWorker = (reason) => {
+        if (startupTimer) clearTimeout(startupTimer);
         this.reason = `${reason} [python: ${pyBin}]`;
         this.failed = true;
         this.ready = false;
@@ -140,6 +143,7 @@ class MlPredictor {
         }
 
         if (!settled && msg.ready) {
+          if (startupTimer) clearTimeout(startupTimer);
           settled = true;
           this.worker = child;
           this.ready = true;
@@ -154,12 +158,13 @@ class MlPredictor {
       });
 
       // Timeout safety if Python hangs on import
-      setTimeout(() => {
+      startupTimer = setTimeout(() => {
         if (!settled) {
           child.kill();
           failWorker(`Python worker startup timeout (${stderrBuf.trim().split('\n').pop() || 'no stderr'})`);
         }
       }, STARTUP_TIMEOUT_MS);
+      if (startupTimer.unref) startupTimer.unref();
     });
 
     return this.initPromise;

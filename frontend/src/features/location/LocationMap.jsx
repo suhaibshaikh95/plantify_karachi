@@ -1,9 +1,10 @@
-// Map of Karachi with a draggable pin. In "move" mode a tap on the map moves the pin.
-import { useEffect } from 'react';
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+// Map of Karachi with a green dotted boundary line and draggable pin. In "move" mode a tap on the map moves the pin.
+import { useEffect, useState } from 'react';
+import { GeoJSON, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MAP_DEFAULT } from '../../config/env';
+import { getBoundary } from '../../services/plantifyApi';
 import styles from './LocationMap.module.css';
 
 const pinIcon = L.divIcon({
@@ -11,9 +12,16 @@ const pinIcon = L.divIcon({
   iconSize: [36, 44],
   iconAnchor: [18, 43],
   html: `<svg width="36" height="44" viewBox="0 0 24 30" aria-hidden="true">
-    <path d="M12 29s9-9.5 9-17A9 9 0 0 0 3 12c0 7.5 9 17 9 17z" fill="#2E6B45"/>
+    <path d="M12 29s9-9.5 9-17A9 9 0 0 0 3 12c0 7.5 9 17 9 17z" fill="#2E5B41"/>
     <circle cx="12" cy="12" r="3.5" fill="#fff"/></svg>`,
 });
+
+const BOUNDARY_STYLE = {
+  color: '#2E5B41',
+  weight: 2.5,
+  dashArray: '4 8',
+  fill: false,
+};
 
 function FollowPoint({ point }) {
   const map = useMap();
@@ -33,6 +41,16 @@ function ClickToMove({ enabled, onPick }) {
 }
 
 export default function LocationMap({ point, moving, onPick }) {
+  const [boundary, setBoundary] = useState(null);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    getBoundary({ signal: ctrl.signal })
+      .then((geo) => setBoundary(geo))
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, []);
+
   return (
     <div className={`${styles.map} ${moving ? styles.moving : ''}`}>
       <MapContainer
@@ -44,6 +62,7 @@ export default function LocationMap({ point, moving, onPick }) {
         className={styles.leaflet}
       >
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap" maxZoom={18} />
+        {boundary && <GeoJSON data={boundary} style={BOUNDARY_STYLE} interactive={false} />}
         <FollowPoint point={point} />
         <ClickToMove enabled={moving} onPick={onPick} />
         {point && (

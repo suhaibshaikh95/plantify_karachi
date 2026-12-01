@@ -1,76 +1,93 @@
-// Landing page: what Plantify does and how it works.
+// Landing page: full-page frosted glass box (10px top, 15px sides, 20px bottom) over full-width Karachi skyline (15px from bottom).
+import { useNavigate } from 'react-router-dom';
 import Button from '../components/ui/Button';
-import Card from '../components/ui/Card';
-import Icon from '../components/ui/Icon';
+import Mascot from '../components/mascot/Mascot';
+import { useMascotFlow } from '../hooks/useMascotFlow';
 import { ROUTES } from '../constants/routes';
 import styles from './WelcomePage.module.css';
 
-const STEPS = [
-  { icon: 'camera', title: 'Upload a photo of the land', text: 'We read the location from it, or you drop a pin.' },
-  { icon: 'chat', title: 'Answer 7 simple questions', text: 'Salt signs, water, space, care and purpose.' },
-  { icon: 'leaf', title: 'Get your top 6 plants', text: 'Each one with the reasons it suits your plot.' },
-];
-
-const POINTS = [
-  { icon: 'drop', text: 'Soil salinity and climate of your exact spot' },
-  { icon: 'shield', text: 'Unsafe and banned species are filtered out' },
-  { icon: 'sun', text: 'Picked for Karachi heat and water' },
-];
-
 export default function WelcomePage() {
-  return (
-    <div className={`container page-enter ${styles.page}`}>
-      <section className={styles.hero}>
-        <p className={styles.eyebrow}>
-          <span className={styles.dot} />
-          Made for Karachi
-        </p>
-        <h1 className={styles.title}>
-          The right plants
-          <br />
-          for <span className={styles.highlight}>your plot.</span>
-        </h1>
-        <p className={styles.lead}>
-          Take one photo and answer seven quick questions. We check the soil, salt and climate of your spot and suggest
-          six plants that will survive.
-        </p>
-        <div className={styles.actions}>
-          <Button to={ROUTES.location} size="lg" iconRight="arrowRight">
-            Get started
-          </Button>
-          <span className={styles.fine}>No soil test or sensors needed</span>
-        </div>
-        <ul className={styles.points}>
-          {POINTS.map((p) => (
-            <li key={p.text}>
-              <Icon name={p.icon} size={18} />
-              {p.text}
-            </li>
-          ))}
-        </ul>
-      </section>
+  const navigate = useNavigate();
+  const mascot = useMascotFlow({ waveMs: 2000 });
 
-      <aside className={styles.side}>
-        <div className={styles.blob} aria-hidden="true" />
-        <Card glass className={styles.howCard}>
-          <h2 className={styles.howTitle}>How it works</h2>
-          <ol className={styles.steps}>
-            {STEPS.map((s, i) => (
-              <li key={s.title} className={styles.step}>
-                <span className={styles.stepIcon}>
-                  <Icon name={s.icon} size={20} />
+  function handleGetStarted(e) {
+    e.preventDefault();
+    mascot.triggerCelebrate(() => navigate(ROUTES.location));
+  }
+
+  return (
+    <div className={`page-enter ${styles.page}`}>
+      <div className={styles.skylineBackdrop} aria-hidden="true">
+        <img src="/karachi-skyline.png" alt="" className={styles.skylineImg} draggable="false" />
+      </div>
+
+      <div className={styles.skylineBackdrop} aria-hidden="true">
+        <img src="/karachi-skyline.png" alt="" className={styles.skylineImg} draggable="false" />
+      </div>
+
+      <div className={styles.stageWrap}>
+        <div className={styles.ambientBg} aria-hidden="true">
+          <span className={`${styles.orb} ${styles.orbPrimary}`} />
+          <span className={`${styles.orb} ${styles.orbLeaf}`} />
+          <span className={`${styles.orb} ${styles.orbSun}`} />
+        </div>
+
+        <div className={styles.glassPanel}>
+          <div className={`container ${styles.innerGrid}`}>
+            <section className={styles.hero}>
+              <p className={styles.eyebrow}>
+                <span className={styles.dot} />
+                Made for Karachi
+              </p>
+              <h1 className={styles.title}>
+                Smarter plantation
+                <br />
+                for a <span className={styles.highlight}>greener</span>
+                <span className={`${styles.highlight} ${styles.karachiLine}`}>
+                  <span className={styles.karachiUr} lang="ur" dir="rtl">
+                    کراچی
+                  </span>
+                  .
                 </span>
-                <div>
-                  <p className={styles.stepTitle}>
-                    <span className={styles.stepNum}>{i + 1}.</span> {s.title}
-                  </p>
-                  <p className={styles.stepText}>{s.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      </aside>
+              </h1>
+              <p className={styles.lead}>
+                Pick any area on the Karachi map. Our AI analyzes satellite imagery, soil, and climate data to recommend
+                native trees that will thrive.
+              </p>
+
+              <div className={styles.actions}>
+                <Button
+                  to={ROUTES.location}
+                  size="lg"
+                  iconRight="arrowRight"
+                  onClick={handleGetStarted}
+                  onMouseEnter={mascot.startPointing}
+                  onMouseLeave={mascot.stopPointing}
+                  onFocus={mascot.startPointing}
+                  onBlur={mascot.stopPointing}
+                >
+                  Get started
+                </Button>
+              </div>
+            </section>
+
+            <aside className={styles.side}>
+              <div className={styles.stage}>
+                <Mascot
+                  pose={mascot.pose}
+                  toward="left"
+                  size={320}
+                  entrance
+                  interactive
+                  onClick={mascot.triggerWave}
+                  label="Plantify soil sprout mascot — click to wave"
+                  className={styles.mascot}
+                />
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

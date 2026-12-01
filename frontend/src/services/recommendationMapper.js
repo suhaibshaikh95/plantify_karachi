@@ -183,6 +183,7 @@ export function toResultsView(res) {
   if (!res) return null;
   return {
     site: siteView(res),
+    warnings: Array.isArray(res.warnings) ? res.warnings : [],
     ranked_by: rankedBy(res),
     few_purpose_matches: Boolean(res.few_purpose_matches),
     purpose_match_count: typeof res.purpose_match_count === 'number' ? res.purpose_match_count : null,

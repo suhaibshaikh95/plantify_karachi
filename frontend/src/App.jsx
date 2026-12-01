@@ -9,6 +9,7 @@ import QuestionsPage from './pages/QuestionsPage';
 import ResultsPage from './pages/ResultsPage';
 import ChatPage from './pages/ChatPage';
 import NotFoundPage from './pages/NotFoundPage';
+import MascotPage from './pages/MascotPage';
 import { ROUTES } from './constants/routes';
 
 function ScrollToTop() {
@@ -31,6 +32,7 @@ export default function App() {
             <Route path={ROUTES.questions} element={<QuestionsPage />} />
             <Route path={ROUTES.results} element={<ResultsPage />} />
             <Route path={ROUTES.chat} element={<ChatPage />} />
+            <Route path={ROUTES.mascot} element={<MascotPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

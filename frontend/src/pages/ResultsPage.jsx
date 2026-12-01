@@ -6,6 +6,7 @@ import StepProgress from '../components/ui/StepProgress';
 import Button from '../components/ui/Button';
 import Icon from '../components/ui/Icon';
 import Notice from '../components/ui/Notice';
+import Mascot from '../components/mascot/Mascot';
 import SiteSummary from '../features/results/SiteSummary';
 import FilterBar from '../features/results/FilterBar';
 import PlantCard from '../features/results/PlantCard';
@@ -154,6 +155,11 @@ export default function ResultsPage() {
                 Picture not uploaded — showing results based on GPS coordinates and your answers.
               </Notice>
             )}
+            {result.warnings?.map((w) => (
+              <Notice key={w} tone="warning">
+                {w}
+              </Notice>
+            ))}
             <SiteSummary site={result.site} />
             <div className={styles.desktopOnly}>{actions}</div>
             <p className={`${styles.source} ${styles.desktopOnly}`}>
@@ -165,7 +171,10 @@ export default function ResultsPage() {
             {recommendations.length > 0 ? (
               <>
                 <div className={styles.listHead}>
-                  <h2 className={styles.listTitle}>{filters.length ? 'Filtered' : 'Recommended'}</h2>
+                  <div className={styles.listTitleRow}>
+                    <Mascot pose="celebrate" size={56} entrance />
+                    <h2 className={styles.listTitle}>{filters.length ? 'Filtered' : 'Recommended'}</h2>
+                  </div>
                   {showFilters && <FilterBar active={filters} onToggle={toggleFilter} />}
                 </div>
                 {result.budget_relaxed ? (

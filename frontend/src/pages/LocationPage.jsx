@@ -7,6 +7,7 @@ import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Notice from '../components/ui/Notice';
 import Icon from '../components/ui/Icon';
+import Mascot from '../components/mascot/Mascot';
 import PhotoPicker from '../features/location/PhotoPicker';
 import LocationMap from '../features/location/LocationMap';
 import AreaSelect from '../features/location/AreaSelect';
@@ -16,11 +17,9 @@ import { ROUTES } from '../constants/routes';
 import { formatCoords, siteName } from '../utils/format';
 import styles from './LocationPage.module.css';
 
-const FAR_FROM_SITE_KM = 15;
-
 export default function LocationPage() {
   const navigate = useNavigate();
-  const { plan, setPhoto, setPhotoFile, setPhotoAnalysis, setPhotoChecking, setSpacePrefilled, setBurntPrefilled, setSaltSign, setAnswer, setLocation } = usePlan();
+  const { plan, setPhoto, setPhotoFile, setPhotoAnalysis, setPhotoChecking, setSpacePrefilled, setBurntPrefilled, setSaltSign, setAnswer, setLocation, clearLocation } = usePlan();
   const { location, photo } = plan;
   const [moving, setMoving] = useState(false);
   const [busy, setBusy] = useState(null); // 'gps' | 'lookup' | null
@@ -40,13 +39,10 @@ export default function LocationPage() {
         distance_to_sea_km: res.distance_to_sea_km ?? null,
         within_2km_sea: Boolean(res.within_2km_sea),
       });
-      if (res.distance_km > FAR_FROM_SITE_KM) {
-        setMessage({
-          tone: 'warning',
-          text: `This point is ${res.distance_km} km from the nearest Karachi reference site. Plantify covers Karachi only, so check the pin.`,
-        });
-      }
     } catch (err) {
+      if (err.status === 422) {
+        clearLocation();
+      }
       setMessage({ tone: 'error', text: err.message });
     } finally {
       setBusy(null);
@@ -140,14 +136,28 @@ export default function LocationPage() {
         within_2km_sea: Boolean(res.within_2km_sea),
       });
     } catch (_err) {
-      setLocation({ lat: site.lat, lon: site.lon, source: 'list', site, distance_km: 0, within_2km_sea: site.site_type === 'coastal' });
+      setLocation({
+        lat: site.lat,
+        lon: site.lon,
+        source: 'list',
+        site,
+        distance_km: 0,
+        within_2km_sea: site.site_type === 'coastal',
+      });
     }
   }
+
+  const mascotPose = busy ? 'think' : moving ? 'listen' : location ? 'point' : 'idle';
 
   return (
     <div className={`container page-enter ${styles.page}`}>
       <StepProgress current={1} />
-      <PageHeader backTo={ROUTES.home} title="Your plot" subtitle="A clear photo of the ground and where it is." />
+      <PageHeader
+        backTo={ROUTES.home}
+        title="Your plot"
+        subtitle="A clear photo of the ground and where it is."
+        action={<Mascot pose={mascotPose} size={64} toward="right" />}
+      />
 
       <div className={styles.grid}>
         <section aria-label="Photo of the land" className={styles.photoCol}>

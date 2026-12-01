@@ -1,4 +1,5 @@
 // Shimmering placeholder shown while /api/recommend is running.
+import Mascot from '../../components/mascot/Mascot';
 import styles from './ResultsSkeleton.module.css';
 
 export default function ResultsSkeleton() {
@@ -15,6 +16,7 @@ export default function ResultsSkeleton() {
             <div key={i} className={`${styles.sk} ${styles.plant}`} />
           ))}
         </div>
+        <Mascot pose="think" size={140} className={styles.mascot} />
         <p className={styles.text}>Checking plants against your site…</p>
       </div>
     </div>

@@ -67,3 +67,7 @@
     height: 340px;
   }
 }
+
+.mascot {
+  margin: var(--space-6) auto 0;
+}

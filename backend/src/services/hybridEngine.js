@@ -422,6 +422,7 @@ async function recommendPlants(reqBody) {
     source,
     site,
     distance_km: distanceKm,
+    warnings: [],
     site_salinity: siteSalinity,
     ranking_method: rankingMethod,
     // Number of suitable plants (score >= 70) that serve the chosen purpose; fewer than 6 -> few_purpose_matches.

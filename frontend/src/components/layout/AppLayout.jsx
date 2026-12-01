@@ -10,6 +10,7 @@ export default function AppLayout() {
   const { pathname } = useLocation();
   const { saved } = useSavedPlan();
   const inFlow = [ROUTES.location, ROUTES.questions].includes(pathname);
+  const isHome = pathname === ROUTES.home;
   const isChat = pathname === ROUTES.chat; // full-height chat: no footer
 
   return (
@@ -40,17 +41,9 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <main className={`${styles.main} ${isChat ? styles.mainChat : ''}`}>
+      <main className={`${styles.main} ${isChat ? styles.mainChat : ''} ${isHome ? styles.mainHome : ''}`}>
         <Outlet />
       </main>
-
-      {!isChat && (
-        <footer className={styles.footer}>
-          <div className="container">
-            <p>Plantify Karachi · Plant suggestions from mapped soil, salt and climate data, not a soil test.</p>
-          </div>
-        </footer>
-      )}
     </div>
   );
 }

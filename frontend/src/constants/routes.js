@@ -5,4 +5,5 @@ export const ROUTES = {
   questions: '/questions',
   results: '/results',
   chat: '/chat',
+  mascot: '/mascot',
 };

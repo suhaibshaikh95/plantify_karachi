@@ -1,7 +1,7 @@
 const express = require('express');
 const multer = require('multer');
 const store = require('../data/store');
-const { findNearestSite } = require('../services/geoService');
+const { findNearestSite, getBoundaryGeoJson, isInKarachi } = require('../services/geoService');
 const { recommendPlants, formatDisplayName, formatPlantPhoto } = require('../services/hybridEngine');
 const { mlPredictor } = require('../services/mlPredictor');
 const { runPhotoCheck } = require('../services/photoCheckService');
@@ -43,11 +43,19 @@ router.get('/sites', (_req, res) => {
   res.json(store.sites);
 });
 
+// 2b. GET /api/boundary — GeoJSON boundary for drawing the green dotted border on the map
+router.get('/boundary', (_req, res) => {
+  res.json(getBoundaryGeoJson());
+});
+
 // 3. POST /api/nearest-site
 router.post('/nearest-site', (req, res) => {
   const { lat, lon } = req.body || {};
   if (typeof lat !== 'number' || typeof lon !== 'number' || Number.isNaN(lat) || Number.isNaN(lon)) {
     return res.status(400).json({ error: 'Invalid request: numeric lat and lon are required.' });
+  }
+  if (!isInKarachi(lat, lon, store.sites)) {
+    return res.status(422).json({ error: 'Plantify only covers Karachi.' });
   }
   const result = findNearestSite(lat, lon, store.sites);
   return res.json(result);
@@ -103,6 +111,12 @@ router.post('/recommend', async (req, res, next) => {
     }
     if (body.children_or_animals === undefined) {
       return res.status(400).json({ error: 'children_or_animals is required (0 or 1).' });
+    }
+
+    if (typeof body.lat === 'number' && typeof body.lon === 'number' && !Number.isNaN(body.lat) && !Number.isNaN(body.lon)) {
+      if (!isInKarachi(body.lat, body.lon, store.sites)) {
+        return res.status(422).json({ error: 'Plantify only covers Karachi.' });
+      }
     }
 
     const result = await recommendPlants(body);

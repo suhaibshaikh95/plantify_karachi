@@ -18,5 +18,5 @@
   position: sticky;
   bottom: 0;
   padding: var(--space-3) 0 calc(var(--space-4) + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--color-bg) 70%, rgba(246, 248, 244, 0));
+  background: linear-gradient(to top, var(--color-bg) 70%, rgba(231, 239, 228, 0));
 }

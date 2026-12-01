@@ -9,10 +9,10 @@
   position: sticky;
   top: 0;
   z-index: 1000;
-  background: rgba(246, 248, 244, 0.78);
+  background: rgba(231, 239, 228, 0.8);
   backdrop-filter: saturate(1.5) blur(14px);
   -webkit-backdrop-filter: saturate(1.5) blur(14px);
-  border-bottom: 1px solid rgba(226, 232, 223, 0.8);
+  border-bottom: 1px solid rgba(208, 221, 208, 0.85);
 }
 
 .headerInner {
@@ -46,7 +46,7 @@
   place-items: center;
   background: var(--color-primary);
   color: #fff;
-  box-shadow: 0 6px 14px -6px rgba(46, 107, 69, 0.7);
+  box-shadow: 0 6px 14px -6px rgba(46, 91, 65, 0.7);
 }
 
 .brandCity {
@@ -80,11 +80,10 @@
   padding-bottom: 0;
 }
 
-.footer {
-  border-top: 1px solid var(--color-line);
-  padding: var(--space-6) 0;
-  font-size: var(--text-xs);
-  color: var(--color-subtle);
+.mainHome {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
 }
 
 @media (max-width: 520px) {
@@ -96,7 +95,7 @@
     display: none;
   }
 
-  .main {
+  .main:not(.mainHome) {
     padding-top: var(--space-6);
   }
 }

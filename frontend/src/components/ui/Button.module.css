@@ -47,7 +47,7 @@
 .primary {
   background: var(--color-primary);
   color: #fff;
-  box-shadow: 0 6px 16px -8px rgba(46, 107, 69, 0.6);
+  box-shadow: 0 6px 16px -8px rgba(46, 91, 65, 0.6);
 }
 
 .primary:hover:not(:disabled) {

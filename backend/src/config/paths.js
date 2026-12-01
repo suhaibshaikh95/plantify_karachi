@@ -11,6 +11,7 @@ module.exports = {
   DATA_DIR,
   MODEL_DIR,
   SITES_PATH: path.join(DATA_DIR, 'sites.json'),
+  KARACHI_TOWNS_PATH: path.join(DATA_DIR, 'karachi_towns.geojson'),
   PLANTS_PATH: path.join(DATA_DIR, 'plants.json'),
   SIZE_CLASSES_PATH: path.join(DATA_DIR, 'plant_size_classes.csv'),
   PH_UPDATES_PATH: path.join(DATA_DIR, 'plant_ph_updates.csv'),

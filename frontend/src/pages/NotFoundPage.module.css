@@ -16,3 +16,7 @@
 .text {
   color: var(--color-muted);
 }
+
+.page > svg {
+  margin-bottom: calc(-1 * var(--space-4));
+}

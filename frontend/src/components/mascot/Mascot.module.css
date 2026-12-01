@@ -1,0 +1,407 @@
+/* Interactive 6-state soil-cube mascot stage & animations */
+.root {
+  position: relative;
+  display: inline-grid;
+  place-items: end center;
+  flex-shrink: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.interactive {
+  cursor: pointer;
+}
+
+.interactive:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--ring);
+}
+
+.figure {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform-origin: 50% 95%;
+  will-change: transform;
+}
+
+.art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 18px rgba(23, 45, 30, 0.14));
+  transition: transform 0.24s var(--ease);
+}
+
+.flipX {
+  transform: scaleX(-1);
+}
+
+.shadow {
+  position: absolute;
+  bottom: 2.8%;
+  left: 50%;
+  width: 44%;
+  height: 5.5%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(23, 45, 30, 0.24) 0%, rgba(23, 45, 30, 0) 72%);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* ---------- Animated black dashes on top ---------- */
+.dashes {
+  position: absolute;
+  width: 16%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.dashes line {
+  stroke: var(--color-ink);
+  stroke-width: 7.5;
+  stroke-linecap: round;
+}
+
+.dashes-top {
+  top: 7%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.dashes-right {
+  top: 13%;
+  right: 17%;
+  transform: rotate(28deg);
+}
+
+.dashes-topRight {
+  top: 9%;
+  right: 22%;
+  transform: rotate(20deg);
+}
+
+.dashes-left {
+  top: 12%;
+  left: 20%;
+  transform: rotate(-28deg);
+}
+
+.dashesPulse line {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: dashPulse 1.05s ease-in-out infinite;
+}
+
+.dashesPulse line:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.dashesPulse line:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+.dashesPop line {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: dashPop 1.6s ease-in-out infinite;
+}
+
+.dashesPop line:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.dashesPop line:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+/* ---------- Avatar (face crop) ---------- */
+.avatarRoot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--color-primary-soft);
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+/* ---------- 6 Welcome Screen State Animations + Generic Presets ---------- */
+
+/* 1. Entrance & Greeting (Welcome Wave): gentle vertical bounce + leaf/body sway */
+.anim-wave .figure {
+  animation: waveBounceSway 1.75s ease-in-out infinite;
+}
+
+.anim-wave .shadow {
+  animation: shadowFloat 1.75s ease-in-out infinite;
+}
+
+/* 2. Idle Breathing Loop: slow squash-and-stretch (scaleY: 0.97 to 1.02) + gentle float */
+.anim-idle .figure {
+  animation: idleBreathe 3.2s ease-in-out infinite;
+}
+
+.anim-idle .shadow {
+  animation: shadowFloat 3.2s ease-in-out infinite;
+}
+
+/* 3. User Input Focus (Listening): tilts slightly toward the input field */
+.anim-listen.towardLeft .figure {
+  animation: listenLeft 1.9s ease-in-out infinite;
+}
+
+.anim-listen.towardRight .figure {
+  animation: listenRight 1.9s ease-in-out infinite;
+}
+
+/* 4. Processing / Fetching (Thinking): subtle side-to-side head tilt + pulsing dashes */
+.anim-think .figure {
+  animation: thinkTilt 2.1s ease-in-out infinite;
+}
+
+/* 5. Action Guidance (Pointing): subtle horizontal nudge toward the CTA button */
+.anim-point.towardLeft .figure {
+  animation: pointNudgeLeft 1.35s ease-in-out infinite;
+}
+
+.anim-point.towardRight .figure {
+  animation: pointNudgeRight 1.35s ease-in-out infinite;
+}
+
+/* 6. Ready / Action Confirmed (Celebration): quick joyful hop */
+.anim-celebrate .figure {
+  animation: celebrateHop 0.8s cubic-bezier(0.32, 0.72, 0.3, 1) infinite;
+}
+
+.anim-celebrate .shadow {
+  animation: shadowHop 0.8s ease-in-out infinite;
+}
+
+/* Extra reusable animations */
+.anim-float .figure {
+  animation: floatLoop 3s ease-in-out infinite;
+}
+
+.anim-float .shadow {
+  animation: shadowFloat 3s ease-in-out infinite;
+}
+
+.anim-bounce .figure {
+  animation: bounceLoop 1s var(--ease) infinite;
+}
+
+.anim-hop .figure {
+  animation: celebrateHop 0.9s ease-in-out infinite;
+}
+
+.anim-hop .shadow {
+  animation: shadowHop 0.9s ease-in-out infinite;
+}
+
+.entrance {
+  animation: popIn 0.55s cubic-bezier(0.28, 1.38, 0.45, 1) both;
+}
+
+/* playOn="hover": only animates while parent or mascot is hovered/focused */
+.hoverOnly .figure,
+.hoverOnly .shadow,
+.hoverOnly .dashes line {
+  animation-play-state: paused;
+}
+
+:hover > .hoverOnly .figure,
+:hover > .hoverOnly .shadow,
+:hover > .hoverOnly .dashes line,
+:focus-within > .hoverOnly .figure,
+:focus-within > .hoverOnly .shadow,
+:focus-within > .hoverOnly .dashes line,
+.hoverOnly:hover .figure,
+.hoverOnly:hover .shadow,
+.hoverOnly:hover .dashes line {
+  animation-play-state: running;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes waveBounceSway {
+  0%, 100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  25% {
+    transform: translateY(-10px) rotate(2.2deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-1.5deg);
+  }
+  75% {
+    transform: translateY(-9px) rotate(1.8deg);
+  }
+}
+
+@keyframes idleBreathe {
+  0%, 100% {
+    transform: translateY(0) scaleX(1.015) scaleY(0.97);
+  }
+  50% {
+    transform: translateY(-6px) scaleX(0.99) scaleY(1.02);
+  }
+}
+
+@keyframes listenLeft {
+  0%, 100% {
+    transform: rotate(-4deg) translateX(-4px) scaleY(1);
+  }
+  50% {
+    transform: rotate(-6deg) translateX(-6px) translateY(-3px) scaleY(1.01);
+  }
+}
+
+@keyframes listenRight {
+  0%, 100% {
+    transform: rotate(4deg) translateX(4px) scaleY(1);
+  }
+  50% {
+    transform: rotate(6deg) translateX(6px) translateY(-3px) scaleY(1.01);
+  }
+}
+
+@keyframes thinkTilt {
+  0%, 100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(3.2deg) translateY(-3px);
+  }
+}
+
+@keyframes pointNudgeLeft {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-11px) rotate(-1.5deg);
+  }
+}
+
+@keyframes pointNudgeRight {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(11px) rotate(1.5deg);
+  }
+}
+
+@keyframes celebrateHop {
+  0%, 100% {
+    transform: translateY(0) scaleX(1.04) scaleY(0.95);
+  }
+  45% {
+    transform: translateY(-22px) scaleX(0.97) scaleY(1.04);
+  }
+  80% {
+    transform: translateY(0) scaleX(1.03) scaleY(0.97);
+  }
+}
+
+@keyframes floatLoop {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes bounceLoop {
+  0%, 100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  45% {
+    transform: translateY(-16px) scale(0.98, 1.03);
+  }
+}
+
+@keyframes shadowFloat {
+  0%, 100% {
+    transform: translateX(-50%) scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateX(-50%) scale(0.84);
+    opacity: 0.55;
+  }
+}
+
+@keyframes shadowHop {
+  0%, 100% {
+    transform: translateX(-50%) scale(1.05);
+    opacity: 0.95;
+  }
+  45% {
+    transform: translateX(-50%) scale(0.68);
+    opacity: 0.4;
+  }
+}
+
+@keyframes dashPulse {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scaleY(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleY(1.15);
+  }
+}
+
+@keyframes dashPop {
+  0%, 100% {
+    opacity: 0.5;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes popIn {
+  from {
+    transform: scale(0.72) translateY(18px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .root *,
+  .avatarRoot,
+  .avatarRoot * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
