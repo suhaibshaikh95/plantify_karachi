@@ -7,6 +7,7 @@ const { mlPredictor } = require('./src/services/mlPredictor');
 const { ragRetriever } = require('./src/services/ragRetriever');
 const { createDefaultGenerator } = require('./src/services/llmProviders');
 const { nurseryLinks } = require('./src/services/nurseryLinks');
+const { photoCheckConfig } = require('./src/services/photoCheckService');
 
 const app = express();
 app.set('etag', false);
@@ -69,6 +70,8 @@ async function start() {
     const info = ragRetriever.info();
     console.log(`Chat retrieval worker (FAISS): ${ok ? 'READY' : `UNAVAILABLE (${info.reason})`}`);
   });
+  const photo = photoCheckConfig();
+  console.log(`Photo check (Gemini): ${photo.apiKey ? `configured (${photo.model}, key ${photo.keyName})` : 'off: no GEMINI_API_KEY in backend/.env'}`);
   console.log(`Nursery links: ${nurseryLinks.loaded ? `${nurseryLinks.count} plants` : `not loaded (${nurseryLinks.reason}); cards show no buy links`}`);
   const llm = createDefaultGenerator();
   console.log(`Chat generation: ${llm ? llm.providers.join(' -> ') : 'no GEMINI_API_KEY or GROQ_API_KEY — chat answers with the best passage only'}`);

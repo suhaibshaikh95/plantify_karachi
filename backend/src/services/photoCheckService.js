@@ -1,6 +1,19 @@
 const sharp = require('sharp');
 
 const GEMINI_TIMEOUT_MS = 8000;
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+
+/**
+ * Key and model for the photo check. A separate key can be set (PHOTO_CHECK_API_KEY, or the older name
+ * photo_consitency_api_key); otherwise the chat's GEMINI_API_KEY is used, so one Gemini key runs both.
+ */
+function photoCheckConfig(env = process.env) {
+  const apiKey = (env.PHOTO_CHECK_API_KEY || env.photo_consitency_api_key || env.GEMINI_API_KEY || '').trim();
+  const model = (env.PHOTO_CHECK_MODEL || env.GEMINI_MODEL || DEFAULT_MODEL).trim();
+  const keyName = env.PHOTO_CHECK_API_KEY ? 'PHOTO_CHECK_API_KEY' : env.photo_consitency_api_key ? 'photo_consitency_api_key' : env.GEMINI_API_KEY ? 'GEMINI_API_KEY' : null;
+  return { apiKey, model, keyName };
+}
+let warnedNoKey = false;
 const MAX_IMAGE_PX = 1024;
 
 const RESPONSE_SCHEMA = {
@@ -60,9 +73,8 @@ async function resizePhoto(buffer) {
  * Returns parsed checks object or null on missing config / timeout / error.
  */
 async function analyzePhotoWithGemini(jpegBuffer) {
-  const apiKey = (process.env.photo_consitency_api_key || '').trim();
-  const primaryModel = (process.env.GEMINI_MODEL || '').trim();
-  if (!apiKey || !primaryModel) {
+  const { apiKey, model: primaryModel } = photoCheckConfig();
+  if (!apiKey) {
     return null;
   }
 
@@ -213,8 +225,11 @@ async function runPhotoCheck(fileBuffer, answers = {}) {
   if (!fileBuffer || !Buffer.isBuffer(fileBuffer) || fileBuffer.length === 0) {
     return { skipped: true };
   }
-  const hasGemini = Boolean((process.env.photo_consitency_api_key || '').trim() && (process.env.GEMINI_MODEL || '').trim());
-  if (!hasGemini) {
+  if (!photoCheckConfig().apiKey) {
+    if (!warnedNoKey) {
+      warnedNoKey = true;
+      console.warn('[photo-check] skipped: no GEMINI_API_KEY (or PHOTO_CHECK_API_KEY) in backend/.env');
+    }
     return { skipped: true };
   }
 
@@ -237,12 +252,14 @@ async function runPhotoCheck(fileBuffer, answers = {}) {
       mismatches,
       skipped: false,
     };
-  } catch (_err) {
+  } catch (err) {
+    console.warn(`[photo-check] failed: ${err.message}`);
     return { skipped: true };
   }
 }
 
 module.exports = {
+  photoCheckConfig,
   resizePhoto,
   analyzePhotoWithGemini,
   compareWithAnswers,
