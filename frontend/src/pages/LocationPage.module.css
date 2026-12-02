@@ -1,38 +1,47 @@
 .page {
-  max-width: 1120px;
+  width: 100%;
+  margin-top: calc(-1 * var(--space-4));
 }
 
-.grid {
-  display: grid;
-  gap: var(--space-8);
+/* Centered wide upload photo area */
+.uploadSection {
+  max-width: 780px;
+  margin: 0 auto var(--space-6);
+  text-align: center;
 }
 
-.label {
-  margin-bottom: var(--space-3);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-muted);
+.uploadTitle {
+  margin-bottom: var(--space-4);
+  font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
 }
 
-.photoCol {
-  display: flex;
-  flex-direction: column;
+/* Full-width, borderless map section */
+.mapBand {
+  position: relative;
+  width: 100%;
+  margin: 0;
 }
 
-.photoCol > :last-child {
-  flex: 1;
-}
-
-.mapCard {
-  overflow: hidden;
-}
-
-.place {
+/* Floating frosted-glass status + Move pin pill on the map */
+.mapOverlay {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--gutter);
+  right: var(--gutter);
+  max-width: 440px;
+  z-index: 500;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border-top: 1px solid var(--color-line);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 14px 36px -14px rgba(20, 39, 24, 0.22);
 }
 
 .placeIcon {
@@ -53,42 +62,70 @@
 
 .placeName {
   font-weight: 600;
+  font-size: var(--text-sm);
   color: var(--color-ink);
 }
 
 .placeMeta {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--color-subtle);
 }
 
 .moveBtn {
   flex: none;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(212, 232, 220, 0.34) 100%
+  );
+  backdrop-filter: blur(14px) saturate(155%);
+  -webkit-backdrop-filter: blur(14px) saturate(155%);
+  box-shadow:
+    0 6px 16px -10px rgba(20, 39, 24, 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.72);
   color: var(--color-primary);
   font-weight: 600;
   font-size: var(--text-sm);
   cursor: pointer;
+  transition: background 0.15s var(--ease), transform 0.15s var(--ease);
 }
 
 .moveBtn:hover,
 .moveBtn[aria-pressed='true'] {
-  background: var(--color-primary-soft);
+  background: linear-gradient(
+    180deg,
+    rgba(212, 232, 220, 0.78) 0%,
+    rgba(152, 203, 176, 0.48) 100%
+  );
+  transform: translateY(-1px);
 }
 
 .hint {
-  margin-top: var(--space-2);
+  margin-top: var(--space-3);
   font-size: var(--text-sm);
   color: var(--color-primary);
 }
 
+/* Single flex row after the map for current-location button + area dropdown */
 .controls {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
-  margin-top: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.locBtn {
+  flex: 1 1 240px;
+}
+
+.areaSelect {
+  flex: 1 1 260px;
+  min-width: 0;
 }
 
 .message {
@@ -98,17 +135,21 @@
 .footer {
   display: flex;
   justify-content: flex-end;
-  margin-top: var(--space-10);
+  margin-top: var(--space-8);
 }
 
 .footer > * {
   width: 100%;
 }
 
-@media (min-width: 900px) {
-  .grid {
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-10);
+@media (min-width: 640px) {
+  .controls {
+    flex-wrap: nowrap;
+  }
+
+  .mapOverlay {
+    left: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+    right: auto;
   }
 
   .footer > * {

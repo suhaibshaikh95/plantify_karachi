@@ -47,7 +47,6 @@
 .orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(48px);
 }
 
 .orbPrimary {
@@ -57,11 +56,11 @@
   right: -8%;
   background: radial-gradient(circle at 52% 46%,
       rgba(20, 39, 24, 0.58) 0%,
-      rgba(46, 91, 65, 0.5) 22%,
+      rgba(99, 118, 38, 0.5) 22%,
       rgba(231, 239, 228, 0.78) 40%,
       rgba(152, 203, 176, 0.62) 56%,
-      rgba(46, 91, 65, 0.44) 72%,
-      rgba(46, 91, 65, 0) 88%);
+      rgba(99, 118, 38, 0.44) 72%,
+      rgba(99, 118, 38, 0) 88%);
 }
 
 .orbLeaf {
@@ -70,7 +69,7 @@
   bottom: -24%;
   left: -10%;
   background: radial-gradient(circle at 46% 52%,
-      rgba(46, 91, 65, 0.42) 0%,
+      rgba(99, 118, 38, 0.42) 0%,
       rgba(152, 203, 176, 0.54) 36%,
       rgba(231, 239, 228, 0.45) 58%,
       rgba(152, 203, 176, 0) 80%);
@@ -97,9 +96,9 @@
   place-items: center;
   padding: clamp(28px, 4vw, 56px) 0;
   border-radius: 48px;
-  background: rgba(234, 246, 233, 0.75);
-  backdrop-filter: blur(22px) saturate(135%);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  background: rgba(234, 246, 233, 0.8);
+  backdrop-filter: blur(10px) saturate(135%);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
   border: 1px solid rgba(255, 255, 255, 0.55);
   box-shadow: 0 20px 50px rgba(15, 40, 25, 0.08);
 }
@@ -134,7 +133,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--color-primary);
-  box-shadow: 0 0 0 4px rgba(46, 91, 65, 0.16);
+  box-shadow: 0 0 0 4px rgba(99, 118, 38, 0.16);
 }
 
 .title {
@@ -170,7 +169,7 @@
   font-size: 0.95em;
   line-height: 0.92;
   letter-spacing: 0;
-  color: var(--color-primary);
+  color: var(--color-leaf);
   transform: rotate(-1.5deg);
   white-space: nowrap;
 }
@@ -195,32 +194,42 @@
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 280px;
+  min-height: 320px;
 }
 
 .stage {
   position: relative;
   z-index: 2;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.promptBubble {
+  margin-bottom: -48px;
+  margin-right: 24px;
 }
 
 .mascot {
-  max-width: 68vw;
-  height: auto !important;
+  width: min(76vw, 410px);
 }
 
 @media (min-width: 900px) {
   .innerGrid {
-    grid-template-columns: 1.15fr 0.85fr;
-    gap: var(--space-10);
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: var(--space-8);
   }
 
   .side {
-    min-height: 360px;
+    min-height: 410px;
+  }
+
+  .promptBubble {
+    margin-bottom: -58px;
+    margin-right: 64px;
   }
 
   .mascot {
-    max-width: 100%;
+    width: min(38vw, 420px);
   }
 }

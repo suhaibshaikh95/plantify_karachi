@@ -48,6 +48,12 @@ const PATHS = {
     </>
   ),
   chat: <path d="M4 5h16v11H9l-5 4z" />,
+  send: (
+    <>
+      <path d="M21 3L10 14" />
+      <path d="M21 3l-6.5 18-3.8-7.7L3 9.5 21 3z" />
+    </>
+  ),
   check: <path d="M5 12l5 5 9-10" />,
   drop: <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />,
   shield: <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" />,

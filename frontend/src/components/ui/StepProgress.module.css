@@ -1,5 +1,5 @@
 .wrap {
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-4);
 }
 
 .label {
@@ -35,7 +35,7 @@
 
 .done .bar,
 .current .bar {
-  background: var(--color-primary);
+  background: var(--theme-leaf, var(--color-leaf));
 }
 
 .name {

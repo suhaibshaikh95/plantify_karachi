@@ -6,6 +6,34 @@
   width: 100%;
 }
 
+/* Centered welcome hero before first user question */
+.welcomeCenter {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4) 0 var(--space-6);
+  text-align: center;
+}
+
+.welcomeBubble {
+  max-width: min(92vw, 390px);
+  margin-bottom: -20px;
+  margin-right: 16px;
+}
+
+@media (min-width: 600px) {
+  .welcomeBubble {
+    margin-bottom: -26px;
+    margin-right: 96px;
+  }
+}
+
+.welcomeMascot {
+  width: min(56vw, 240px);
+}
+
 .log {
   flex: 1;
   display: flex;

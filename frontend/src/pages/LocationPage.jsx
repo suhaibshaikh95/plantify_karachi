@@ -1,13 +1,10 @@
 // Step 1: photo of the plot and its location (photo GPS, current location, map pin or area list).
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import PageHeader from '../components/layout/PageHeader';
 import StepProgress from '../components/ui/StepProgress';
 import Button from '../components/ui/Button';
-import Card from '../components/ui/Card';
 import Notice from '../components/ui/Notice';
 import Icon from '../components/ui/Icon';
-import Mascot from '../components/mascot/Mascot';
 import PhotoPicker from '../features/location/PhotoPicker';
 import LocationMap from '../features/location/LocationMap';
 import AreaSelect from '../features/location/AreaSelect';
@@ -147,68 +144,74 @@ export default function LocationPage() {
     }
   }
 
-  const mascotPose = busy ? 'think' : moving ? 'listen' : location ? 'point' : 'idle';
-
   return (
-    <div className={`container page-enter ${styles.page}`}>
-      <StepProgress current={1} />
-      <PageHeader
-        backTo={ROUTES.home}
-        title="Your plot"
-        subtitle="A clear photo of the ground and where it is."
-        action={<Mascot pose={mascotPose} size={64} toward="right" />}
-      />
+    <div className={`page-enter ${styles.page}`}>
+      <div className="container">
+        <StepProgress current={1} />
 
-      <div className={styles.grid}>
-        <section aria-label="Photo of the land" className={styles.photoCol}>
-          <p className={styles.label}>Photo of the land</p>
+        {/* Centered wide upload photo section */}
+        <section aria-label="Photo of the land" className={styles.uploadSection}>
+          <h1 className={styles.uploadTitle}>Your plot</h1>
           <PhotoPicker photo={photo} onPhoto={handlePhoto} />
-        </section>
-
-        <section aria-label="Location" className={styles.placeCol}>
-          <p className={styles.label}>Location</p>
-          <Card padded={false} className={styles.mapCard}>
-            <LocationMap point={location} moving={moving} onPick={(lat, lon) => setPoint(lat, lon, 'map')} />
-            <div className={styles.place}>
-              <span className={styles.placeIcon}>
-                <Icon name="pin" size={18} />
-              </span>
-              <div className={styles.placeText} aria-live="polite">
-                <p className={styles.placeName}>{location ? siteName(location.site) : 'Set your location'}</p>
-                <p className={styles.placeMeta}>
-                  {busy === 'lookup'
-                    ? 'Finding the nearest reference site…'
-                    : location
-                      ? `${formatCoords(location.lat, location.lon)}${location.distance_km ? ` · ${location.distance_km} km from reference site` : ''}`
-                      : 'Use a photo with GPS, your current location, or the map'}
-                </p>
-              </div>
-              <button type="button" className={styles.moveBtn} onClick={() => setMoving((m) => !m)} aria-pressed={moving}>
-                {moving ? 'Done' : 'Move pin'}
-              </button>
-            </div>
-          </Card>
-          {moving && <p className={styles.hint}>Tap the map or drag the pin to your plot.</p>}
-
-          <div className={styles.controls}>
-            <Button variant="secondary" icon="crosshair" block onClick={useCurrentLocation} loading={busy === 'gps'}>
-              Use my current location
-            </Button>
-            <AreaSelect selectedId={location?.source === 'list' ? location.site?.site_id : null} onSelect={chooseArea} />
-          </div>
-
-          {message && (
-            <Notice tone={message.tone} className={styles.message}>
-              {message.text}
-            </Notice>
-          )}
         </section>
       </div>
 
-      <div className={styles.footer}>
-        <Button size="lg" iconRight="arrowRight" disabled={!location || busy === 'lookup'} onClick={() => navigate(ROUTES.questions)}>
-          Continue
-        </Button>
+      {/* Full-width, borderless map inspired by the reference layout */}
+      <section aria-label="Location map" className={styles.mapBand}>
+        <LocationMap point={location} moving={moving} onPick={(lat, lon) => setPoint(lat, lon, 'map')} />
+
+        <div className={styles.mapOverlay}>
+          <span className={styles.placeIcon}>
+            <Icon name="pin" size={18} />
+          </span>
+          <div className={styles.placeText} aria-live="polite">
+            <p className={styles.placeName}>{location ? siteName(location.site) : 'Set your location'}</p>
+            <p className={styles.placeMeta}>
+              {busy === 'lookup'
+                ? 'Finding the nearest reference site…'
+                : location
+                  ? `${formatCoords(location.lat, location.lon)}${location.distance_km ? ` · ${location.distance_km} km from reference site` : ''}`
+                  : 'Use a photo with GPS, your current location, or the map'}
+            </p>
+          </div>
+          <button type="button" className={styles.moveBtn} onClick={() => setMoving((m) => !m)} aria-pressed={moving}>
+            {moving ? 'Done' : 'Move pin'}
+          </button>
+        </div>
+      </section>
+
+      <div className="container">
+        {moving && <p className={styles.hint}>Tap the map or drag the pin to your plot.</p>}
+
+        {/* Current location button + area dropdown in a single horizontal flex row */}
+        <div className={styles.controls}>
+          <Button
+            variant="secondary"
+            icon="crosshair"
+            onClick={useCurrentLocation}
+            loading={busy === 'gps'}
+            className={styles.locBtn}
+          >
+            Use my current location
+          </Button>
+          <AreaSelect
+            selectedId={location?.source === 'list' ? location.site?.site_id : null}
+            onSelect={chooseArea}
+            className={styles.areaSelect}
+          />
+        </div>
+
+        {message && (
+          <Notice tone={message.tone} className={styles.message}>
+            {message.text}
+          </Notice>
+        )}
+
+        <div className={styles.footer}>
+          <Button size="lg" iconRight="arrowRight" disabled={!location || busy === 'lookup'} onClick={() => navigate(ROUTES.questions)}>
+            Continue
+          </Button>
+        </div>
       </div>
     </div>
   );

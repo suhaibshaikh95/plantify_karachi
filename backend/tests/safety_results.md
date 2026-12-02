@@ -1,6 +1,6 @@
 # Safety Test Suite Results (`backend/tests/safety.test.js`)
 
-Generated: 2026-11-30T19:12:11.417Z
+Generated: 2026-12-02T06:06:54.071Z
 Reference sites tested: 104 | Plant species: 85
 
 | Mode | Scenarios Tested | Top-6 Checks (`no do_not_plant`) | Child Safety (`no poisonous`) | Salinity Safe | Top-6 Explainability | Excluded Reasons Checked | Status |

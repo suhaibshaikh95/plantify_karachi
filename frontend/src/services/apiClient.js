@@ -22,6 +22,7 @@ export async function request(path, { method = 'GET', body, signal, timeoutMs = 
   try {
     res = await fetch(`${API_BASE_URL}${path}`, {
       method,
+      cache: 'no-store',
       headers: body && !isFormData ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
       signal: controller.signal,

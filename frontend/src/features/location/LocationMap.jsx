@@ -12,12 +12,12 @@ const pinIcon = L.divIcon({
   iconSize: [36, 44],
   iconAnchor: [18, 43],
   html: `<svg width="36" height="44" viewBox="0 0 24 30" aria-hidden="true">
-    <path d="M12 29s9-9.5 9-17A9 9 0 0 0 3 12c0 7.5 9 17 9 17z" fill="#2E5B41"/>
+    <path d="M12 29s9-9.5 9-17A9 9 0 0 0 3 12c0 7.5 9 17 9 17z" fill="rgb(99, 118, 38)"/>
     <circle cx="12" cy="12" r="3.5" fill="#fff"/></svg>`,
 });
 
 const BOUNDARY_STYLE = {
-  color: '#2E5B41',
+  color: 'rgb(99, 118, 38)',
   weight: 2.5,
   dashArray: '4 8',
   fill: false,

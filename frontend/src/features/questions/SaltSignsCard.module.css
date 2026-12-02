@@ -19,10 +19,12 @@
 }
 
 .card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: rgba(222, 243, 217, 0.8);
+  backdrop-filter: blur(10px) saturate(135%);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 20px 50px rgba(15, 40, 25, 0.08);
   padding: var(--space-1) var(--space-5);
 }
 
@@ -32,7 +34,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-3) 0;
-  border-top: 1px solid var(--color-line);
+  border-top: 1px solid rgba(20, 39, 24, 0.09);
   font-size: var(--text-base);
 }
 

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const REDUCED_MOTION = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
-export function useMascotFlow({ waveMs = 2000 } = {}) {
+export function useMascotFlow({ waveMs = 1200 } = {}) {
   const [pose, setPose] = useState('wave');
   const waveTimer = useRef(null);
   const confirmTimer = useRef(null);
@@ -70,12 +70,17 @@ export function useMascotFlow({ waveMs = 2000 } = {}) {
   }, [scheduleIdle, waveMs]);
 
   const triggerCelebrate = useCallback(
-    (onDone, delayMs = 520) => {
+    (onDone, delayMs = 0) => {
       activeLock.current = 'celebrate';
       if (waveTimer.current) clearTimeout(waveTimer.current);
       if (confirmTimer.current) clearTimeout(confirmTimer.current);
       setPose('celebrate');
-      const wait = REDUCED_MOTION() ? 40 : delayMs;
+      const wait = REDUCED_MOTION() ? 0 : delayMs;
+      if (wait <= 0) {
+        activeLock.current = null;
+        onDone?.();
+        return;
+      }
       confirmTimer.current = setTimeout(() => {
         activeLock.current = null;
         onDone?.();

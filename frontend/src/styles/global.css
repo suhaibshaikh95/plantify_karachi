@@ -4,7 +4,7 @@
 /* Global Plantify Karachi color palette */
 :root {
   --theme-ink: #142718;
-  --theme-primary: #2E5B41;
+  --theme-primary: rgb(99, 118, 38);
   --theme-leaf: #98CBB0;
   --theme-bg: #E7EFE4;
 }
@@ -81,9 +81,8 @@ body {
   overflow-x: clip;
   background:
     radial-gradient(1200px 520px at 85% -10%, rgba(152, 203, 176, 0.28), transparent 60%),
-    radial-gradient(900px 480px at -10% 0%, rgba(46, 91, 65, 0.09), transparent 55%),
+    radial-gradient(900px 480px at -10% 0%, rgba(99, 118, 38, 0.09), transparent 55%),
     var(--color-bg);
-  background-attachment: fixed;
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-base);
@@ -157,13 +156,13 @@ img {
 
 /* Page entrance */
 .page-enter {
-  animation: page-in 0.32s var(--ease) both;
+  animation: page-in 0.12s var(--ease) both;
 }
 
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;

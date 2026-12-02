@@ -1,0 +1,36 @@
+.root {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.interactive {
+  cursor: pointer;
+}
+
+.interactive:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--ring);
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+  max-width: 100%;
+  height: auto;
+  filter: drop-shadow(0 12px 22px rgba(20, 39, 24, 0.14));
+}
+
+.dashes line {
+  stroke: var(--color-ink);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+

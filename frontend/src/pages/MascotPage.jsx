@@ -1,6 +1,7 @@
 // Design preview at /mascot: all 6 soil-cube poses, animations, interactive 6-state flow, and avatar crop.
 import { useState } from 'react';
 import Mascot from '../components/mascot/Mascot';
+import PlantMascot from '../components/mascot/PlantMascot';
 import ToggleChip from '../components/ui/ToggleChip';
 import { MASCOT_ANIMATIONS, MASCOT_POSES, MASCOT_STATES } from '../components/mascot/poses';
 import styles from './MascotPage.module.css';
@@ -18,11 +19,30 @@ export default function MascotPage() {
   const [anim, setAnim] = useState(null);
   const [livePose, setLivePose] = useState('wave');
   const [toward, setToward] = useState('left');
+  const [gsapMood, setGsapMood] = useState('idle');
 
   return (
     <div className={`container page-enter ${styles.page}`}>
       <h1>Plantify Mascot</h1>
-      <p className={styles.lead}>6 interactive poses and animations ready to drop onto any page or section.</p>
+      <p className={styles.lead}>GSAP layered rig moods + 6 interactive poses ready to drop onto any page or section.</p>
+
+      <section className={styles.stageCard}>
+        <PlantMascot variant="home" mood={gsapMood} size={260} />
+        <div className={styles.stageControls}>
+          <h2>GSAP Rigged Mascot (&lt;PlantMascot /&gt;)</h2>
+          <p className={styles.note}>
+            5s seamless idle loop (leaf airflow, casual gesture, planted-foot weight shift, 2 blinks), excited bounce,
+            and answering nod.
+          </p>
+          <div className={styles.chips}>
+            {['idle', 'excited', 'answering'].map((m) => (
+              <ToggleChip key={m} pressed={gsapMood === m} onClick={() => setGsapMood(m)}>
+                {m}
+              </ToggleChip>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section className={styles.stageCard}>
         <Mascot pose={livePose} toward={toward} size={230} entrance />

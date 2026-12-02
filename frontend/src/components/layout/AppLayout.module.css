@@ -9,9 +9,9 @@
   position: sticky;
   top: 0;
   z-index: 1000;
-  background: rgba(231, 239, 228, 0.8);
-  backdrop-filter: saturate(1.5) blur(14px);
-  -webkit-backdrop-filter: saturate(1.5) blur(14px);
+  background: rgba(231, 239, 228, 0.86);
+  backdrop-filter: saturate(1.4) blur(8px);
+  -webkit-backdrop-filter: saturate(1.4) blur(8px);
   border-bottom: 1px solid rgba(208, 221, 208, 0.85);
 }
 
@@ -46,7 +46,7 @@
   place-items: center;
   background: var(--color-primary);
   color: #fff;
-  box-shadow: 0 6px 14px -6px rgba(46, 91, 65, 0.7);
+  box-shadow: 0 6px 14px -6px rgba(99, 118, 38, 0.7);
 }
 
 .brandCity {

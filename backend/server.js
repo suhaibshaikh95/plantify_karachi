@@ -9,6 +9,7 @@ const { createDefaultGenerator } = require('./src/services/llmProviders');
 const { nurseryLinks } = require('./src/services/nurseryLinks');
 
 const app = express();
+app.set('etag', false);
 const PORT = Number(process.env.PORT) || 8000;
 
 const allowedOrigins = (
@@ -25,17 +26,25 @@ app.use(
       return cb(new Error(`Origin not allowed by CORS: ${origin}`));
     },
     methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Cache-Control', 'Pragma'],
   })
 );
 
 app.use(express.json({ limit: '1mb' }));
 
-// Serve 85 local Creative Commons plant photos at /static/photos/:filename
-app.use('/static/photos', express.static(paths.PHOTOS_DIR, { maxAge: '7d' }));
+// Serve 85 local Creative Commons plant photos at /static/photos/:filename without stale browser caching
+app.use('/static/photos', express.static(paths.PHOTOS_DIR, { maxAge: 0, etag: false, lastModified: false }));
 
-// Mount all REST API endpoints under /api
-app.use('/api', apiRoutes);
+// Mount all REST API endpoints under /api with no-store cache headers
+app.use('/api', (_req, res, next) => {
+  res.set({
+    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+    Pragma: 'no-cache',
+    Expires: '0',
+    'Surrogate-Control': 'no-store',
+  });
+  next();
+}, apiRoutes);
 
 // Centralized JSON error handler
 app.use((err, _req, res, _next) => {

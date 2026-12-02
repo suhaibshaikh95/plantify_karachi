@@ -4,9 +4,9 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
-  animation: rise 0.4s var(--ease) both;
-  animation-delay: calc(var(--i, 0) * 50ms);
-  transition: box-shadow 0.2s, border-color 0.2s, transform 0.2s var(--ease);
+  animation: rise 0.16s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 15ms);
+  transition: box-shadow 0.15s, border-color 0.15s, transform 0.15s var(--ease);
 }
 
 @keyframes rise {

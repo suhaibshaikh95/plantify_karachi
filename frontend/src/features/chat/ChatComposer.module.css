@@ -17,22 +17,36 @@
 }
 
 .suggestion {
+  position: relative;
   flex: none;
   height: 36px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(231, 239, 228, 0.36) 100%
+  );
+  backdrop-filter: blur(14px) saturate(155%);
+  -webkit-backdrop-filter: blur(14px) saturate(155%);
+  box-shadow:
+    0 6px 16px -10px rgba(20, 39, 24, 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.72);
   font-size: 0.8125rem;
   color: var(--color-ink);
   cursor: pointer;
   white-space: nowrap;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition: transform 0.15s var(--ease), background 0.15s var(--ease), box-shadow 0.15s var(--ease);
 }
 
 .suggestion:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  background: var(--color-primary-soft);
+  transform: translateY(-1px);
+  background: linear-gradient(
+    180deg,
+    rgba(212, 232, 220, 0.74) 0%,
+    rgba(152, 203, 176, 0.42) 100%
+  );
 }
 
 .composer {
@@ -73,18 +87,36 @@
   width: 44px;
   height: 44px;
   flex: none;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: #fff;
+  border: 1px solid rgba(20, 39, 24, 0.22);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    180deg,
+    rgba(231, 239, 228, 0.56) 0%,
+    rgba(152, 203, 176, 0.44) 48%,
+    rgba(152, 203, 176, 0.6) 100%
+  );
+  backdrop-filter: blur(14px) saturate(155%);
+  -webkit-backdrop-filter: blur(14px) saturate(155%);
+  box-shadow:
+    0 6px 14px -6px rgba(20, 39, 24, 0.2),
+    inset 0 2px 3px rgba(255, 255, 255, 0.78),
+    inset 0 -2px 3px rgba(255, 255, 255, 0.48),
+    inset 0 0 6px rgba(99, 118, 38, 0.14);
+  color: var(--theme-ink, #142718);
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: background-color 0.15s, opacity 0.15s;
+  transition: background 0.15s var(--ease), transform 0.15s var(--ease), opacity 0.15s;
 }
 
 .send:hover:not(:disabled) {
-  background: var(--color-primary-hover);
+  transform: translateY(-1px);
+  background: linear-gradient(
+    180deg,
+    rgba(231, 239, 228, 0.7) 0%,
+    rgba(152, 203, 176, 0.58) 48%,
+    rgba(152, 203, 176, 0.74) 100%
+  );
 }
 
 .send:disabled {

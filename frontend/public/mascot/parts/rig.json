@@ -1,0 +1,36 @@
+{
+  "width": 640,
+  "height": 700,
+  "stemBase": [
+    322,
+    345
+  ],
+  "leftShoulder": [
+    201,
+    440
+  ],
+  "rightShoulder": [
+    418,
+    438
+  ],
+  "leftFoot": [
+    260,
+    659
+  ],
+  "rightFoot": [
+    363,
+    667
+  ],
+  "eyesCenter": [
+    284.9,
+    450.8
+  ],
+  "leftEye": [
+    238.2,
+    442.4
+  ],
+  "rightEye": [
+    331.6,
+    459.1
+  ]
+}

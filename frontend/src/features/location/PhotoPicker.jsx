@@ -35,11 +35,15 @@ export default function PhotoPicker({ photo, onPhoto }) {
         <img src={preview} alt="Your plot" className={styles.image} onError={() => setPreview(null)} />
       ) : (
         <div className={styles.empty}>
-          <span className={styles.emptyIcon}>
-            <Icon name="camera" size={26} />
-          </span>
-          <span className={styles.emptyTitle}>{photo ? 'Add the photo again to see it' : 'Add a photo of the land'}</span>
-          <span className={styles.emptyText}>Take one now or choose from your gallery / files</span>
+          <div className={styles.emptyMain}>
+            <span className={styles.emptyIcon}>
+              <Icon name="camera" size={22} />
+            </span>
+            <div className={styles.emptyCopy}>
+              <span className={styles.emptyTitle}>{photo ? 'Add the photo again to see it' : 'Add a photo of the land'}</span>
+              <span className={styles.emptyText}>Upload a clear photo of the ground, then confirm your spot on the map.</span>
+            </div>
+          </div>
           <div className={styles.emptyActions}>
             <button type="button" className={styles.actionBtn} onClick={() => cameraInputRef.current?.click()}>
               Take photo

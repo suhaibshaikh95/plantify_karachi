@@ -1,0 +1,126 @@
+/* Light-green frosted-glass speech bubble matching inspo shape, tail, and Plantify palette */
+.wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: min(92vw, 370px);
+  z-index: 4;
+  animation: bubbleEnter 0.16s var(--ease) both;
+}
+
+.bubble {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 13px 16px 13px 20px;
+  border-radius: 18px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(231, 239, 228, 0.54) 52%,
+    rgba(152, 203, 176, 0.34) 100%
+  );
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 14px 32px -12px rgba(20, 39, 24, 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    inset 0 -1px 2px rgba(99, 118, 38, 0.08);
+}
+
+.bubbleOnly {
+  padding: 14px 22px;
+}
+
+.message {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--theme-ink, #142718);
+}
+
+.askBtn {
+  flex: none;
+  height: 38px;
+  padding: 0 16px;
+  font-size: var(--text-sm);
+  box-shadow:
+    0 8px 18px -6px rgba(20, 39, 24, 0.24),
+    inset 0 2px 4px rgba(255, 255, 255, 0.92),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.58),
+    inset 0 0 8px rgba(99, 118, 38, 0.16);
+}
+
+/* Curved bottom-right SVG speech tail pointing down toward the sprout */
+.tailSvg {
+  width: 26px;
+  height: 16px;
+  margin-top: -1px;
+  margin-right: 42px;
+  filter: drop-shadow(0 6px 8px rgba(20, 39, 24, 0.1));
+  pointer-events: none;
+}
+
+.tail-bottom .tailSvg {
+  margin-right: 0;
+  align-self: center;
+}
+
+.tailPath {
+  fill: rgba(215, 232, 220, 0.72);
+}
+
+.tailStroke {
+  stroke: rgba(255, 255, 255, 0.8);
+  stroke-width: 1.3;
+}
+
+/* Optional side tails for reuse on other pages */
+.tail {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: rgba(215, 232, 220, 0.76);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 3px;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.tail-right .tail {
+  right: -6px;
+  bottom: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.75);
+  border-right: 1px solid rgba(255, 255, 255, 0.75);
+}
+
+.tail-left .tail {
+  left: -6px;
+  bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+  border-left: 1px solid rgba(255, 255, 255, 0.75);
+}
+
+@keyframes bubbleEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap {
+    animation: none;
+  }
+}

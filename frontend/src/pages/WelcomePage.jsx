@@ -1,26 +1,38 @@
-// Landing page: full-page frosted glass box (10px top, 15px sides, 20px bottom) over full-width Karachi skyline (15px from bottom).
+// Landing page: frosted glass stage over full-width Karachi skyline, hero + triggers on the left, GSAP PlantMascot on the right.
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../components/ui/Button';
-import Mascot from '../components/mascot/Mascot';
-import { useMascotFlow } from '../hooks/useMascotFlow';
+import PlantMascot from '../components/mascot/PlantMascot';
+import MascotPromptBubble from '../components/MascotPromptBubble';
+import { useSavedPlan } from '../hooks/useSavedPlan';
 import { ROUTES } from '../constants/routes';
 import styles from './WelcomePage.module.css';
 
 export default function WelcomePage() {
   const navigate = useNavigate();
-  const mascot = useMascotFlow({ waveMs: 2000 });
+  const { saved } = useSavedPlan();
+  const [mood, setMood] = useState('idle');
 
-  function handleGetStarted(e) {
-    e.preventDefault();
-    mascot.triggerCelebrate(() => navigate(ROUTES.location));
+  function enterExcited() {
+    setMood('excited');
+  }
+
+  function leaveMood() {
+    setMood('idle');
+  }
+
+  function handleAskBubble(e) {
+    e?.preventDefault?.();
+    navigate(ROUTES.chat);
+  }
+
+  function handleChatbot(e) {
+    e?.preventDefault?.();
+    navigate(ROUTES.chat);
   }
 
   return (
     <div className={`page-enter ${styles.page}`}>
-      <div className={styles.skylineBackdrop} aria-hidden="true">
-        <img src="/karachi-skyline.png" alt="" className={styles.skylineImg} draggable="false" />
-      </div>
-
       <div className={styles.skylineBackdrop} aria-hidden="true">
         <img src="/karachi-skyline.png" alt="" className={styles.skylineImg} draggable="false" />
       </div>
@@ -60,27 +72,60 @@ export default function WelcomePage() {
                   to={ROUTES.location}
                   size="lg"
                   iconRight="arrowRight"
-                  onClick={handleGetStarted}
-                  onMouseEnter={mascot.startPointing}
-                  onMouseLeave={mascot.stopPointing}
-                  onFocus={mascot.startPointing}
-                  onBlur={mascot.stopPointing}
+                  onMouseEnter={enterExcited}
+                  onMouseLeave={leaveMood}
+                  onFocus={enterExcited}
+                  onBlur={leaveMood}
                 >
                   Get started
                 </Button>
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  icon="chat"
+                  onMouseEnter={enterExcited}
+                  onMouseLeave={leaveMood}
+                  onFocus={enterExcited}
+                  onBlur={leaveMood}
+                  onClick={handleChatbot}
+                >
+                  Ask Chatbot
+                </Button>
+                {saved && (
+                  <Button
+                    to={`${ROUTES.results}?saved=1`}
+                    variant="ghost"
+                    size="lg"
+                    icon="bookmark"
+                    onMouseEnter={enterExcited}
+                    onMouseLeave={leaveMood}
+                    onFocus={enterExcited}
+                    onBlur={leaveMood}
+                  >
+                    Recommendation
+                  </Button>
+                )}
               </div>
             </section>
 
             <aside className={styles.side}>
               <div className={styles.stage}>
-                <Mascot
-                  pose={mascot.pose}
-                  toward="left"
-                  size={320}
-                  entrance
+                <MascotPromptBubble
+                  message="Ask me a question about plantation!"
+                  buttonLabel="Ask"
+                  tailPosition="bottom-right"
+                  onHoverStart={enterExcited}
+                  onHoverEnd={leaveMood}
+                  onAction={handleAskBubble}
+                  className={styles.promptBubble}
+                />
+                <PlantMascot
+                  variant="home"
+                  mood={mood}
+                  size={410}
                   interactive
-                  onClick={mascot.triggerWave}
-                  label="Plantify soil sprout mascot — click to wave"
+                  onClick={handleAskBubble}
+                  label="Plantify soil sprout mascot — click to open plant chatbot"
                   className={styles.mascot}
                 />
               </div>

@@ -18,7 +18,7 @@
   background: var(--color-primary);
   color: #fff;
   border-radius: 18px 18px 6px 18px;
-  box-shadow: 0 6px 16px -10px rgba(46, 91, 65, 0.8);
+  box-shadow: 0 6px 16px -10px rgba(99, 118, 38, 0.8);
 }
 
 .assistant {

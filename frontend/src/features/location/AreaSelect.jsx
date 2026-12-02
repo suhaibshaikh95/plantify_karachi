@@ -3,7 +3,7 @@ import { getSites } from '../../services/plantifyApi';
 import { useAsync } from '../../hooks/useAsync';
 import styles from './AreaSelect.module.css';
 
-export default function AreaSelect({ selectedId, onSelect }) {
+export default function AreaSelect({ selectedId, onSelect, className = '' }) {
   const { status, data: sites, error, run } = useAsync(({ signal }) => getSites({ signal }), { immediate: true });
 
   if (status === 'error') {
@@ -19,7 +19,7 @@ export default function AreaSelect({ selectedId, onSelect }) {
 
   const sorted = [...(sites || [])].sort((a, b) => a.label.localeCompare(b.label));
   return (
-    <label className={styles.wrap}>
+    <label className={`${styles.wrap} ${className}`}>
       <span className="visually-hidden">Or choose your area</span>
       <select
         className={styles.select}
