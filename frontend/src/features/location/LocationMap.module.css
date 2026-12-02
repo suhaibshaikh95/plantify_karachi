@@ -1,11 +1,14 @@
 .map {
-  height: clamp(300px, 44vh, 440px);
+  flex: 1;
+  min-height: clamp(340px, 48vh, 640px);
   width: 100%;
   position: relative;
   transition: box-shadow 0.2s;
 }
 
 .leaflet {
+  position: absolute;
+  inset: 0;
   height: 100%;
   width: 100%;
 }

@@ -230,6 +230,83 @@ function buildAnswering(refs) {
   return tl;
 }
 
+function buildWaiting(refs) {
+  const master = gsap.timeline();
+
+  // Phase 1 (0 -> 0.28s): Ease smoothly into a patient waiting stance
+  master
+    .to(
+      refs.torsoGroup.current,
+      { x: 2, y: 0, rotation: 1.4, duration: 0.28, ease: 'power2.out', svgOrigin: RIG_PIVOTS.torso },
+      0,
+    )
+    .to(
+      refs.leftArm.current,
+      { x: 1, y: 2, rotation: -8, duration: 0.28, ease: 'power2.out', svgOrigin: RIG_PIVOTS.leftShoulder },
+      0,
+    )
+    .to(
+      refs.rightArm.current,
+      { x: -2, y: -1, rotation: -18, duration: 0.28, ease: 'power2.out', svgOrigin: RIG_PIVOTS.rightShoulder },
+      0,
+    )
+    .to(refs.leftLeg.current, { scaleY: 1, rotation: 1.5, duration: 0.28, svgOrigin: RIG_PIVOTS.leftFoot }, 0)
+    .to(refs.rightLeg.current, { scaleY: 1, rotation: 1.5, duration: 0.28, svgOrigin: RIG_PIVOTS.rightFoot }, 0)
+    .to(refs.leaves.current, { rotation: -5, duration: 0.28, ease: 'sine.inOut', svgOrigin: RIG_PIVOTS.stemBase }, 0)
+    .to(refs.leftEye.current, { scaleX: 1.05, scaleY: 1.05, duration: 0.24, svgOrigin: RIG_PIVOTS.leftEye }, 0)
+    .to(refs.rightEye.current, { scaleX: 1.05, scaleY: 1.05, duration: 0.24, svgOrigin: RIG_PIVOTS.rightEye }, 0)
+    .to(refs.shadow.current, { scaleX: 1, opacity: 1, duration: 0.28, svgOrigin: RIG_PIVOTS.shadow }, 0)
+    .to([refs.dash1.current, refs.dash2.current], { opacity: 0.65, duration: 0.24 }, 0)
+    .to(refs.dash3.current, { opacity: 0, duration: 0.2 }, 0);
+
+  // Phase 2: Patient rhythmic waiting loop (weight shift, gentle foot tap, curious leaf tilt, and blinks)
+  const loop = gsap.timeline({ repeat: -1, defaults: { ease: 'sine.inOut' } });
+
+  loop
+    .to(refs.torsoGroup.current, { x: -3, y: -3, rotation: -1.4, duration: 0.85, svgOrigin: RIG_PIVOTS.torso }, 0)
+    .to(refs.leftLeg.current, { rotation: -2.4, scaleY: 1.02, duration: 0.85, svgOrigin: RIG_PIVOTS.leftFoot }, 0)
+    .to(refs.rightLeg.current, { rotation: -2.2, scaleY: 1.03, duration: 0.85, svgOrigin: RIG_PIVOTS.rightFoot }, 0)
+    .to(refs.torsoGroup.current, { x: 2.5, y: 0, rotation: 1.4, duration: 0.85, svgOrigin: RIG_PIVOTS.torso }, 0.85)
+    .to(refs.leftLeg.current, { rotation: 1.8, scaleY: 1, duration: 0.85, svgOrigin: RIG_PIVOTS.leftFoot }, 0.85)
+    .to(refs.rightLeg.current, { rotation: 1.6, scaleY: 0.99, duration: 0.85, svgOrigin: RIG_PIVOTS.rightFoot }, 0.85)
+    .to(refs.torsoGroup.current, { x: -2.5, y: -3, rotation: -1.2, duration: 0.85, svgOrigin: RIG_PIVOTS.torso }, 1.7)
+    .to(refs.leftLeg.current, { rotation: -2.2, scaleY: 1.02, duration: 0.85, svgOrigin: RIG_PIVOTS.leftFoot }, 1.7)
+    .to(refs.rightLeg.current, { rotation: -2.0, scaleY: 1.03, duration: 0.85, svgOrigin: RIG_PIVOTS.rightFoot }, 1.7)
+    .to(refs.torsoGroup.current, { x: 2, y: 0, rotation: 1.4, duration: 0.85, svgOrigin: RIG_PIVOTS.torso }, 2.55)
+    .to(refs.leftLeg.current, { rotation: 1.5, scaleY: 1, duration: 0.85, svgOrigin: RIG_PIVOTS.leftFoot }, 2.55)
+    .to(refs.rightLeg.current, { rotation: 1.5, scaleY: 1, duration: 0.85, svgOrigin: RIG_PIVOTS.rightFoot }, 2.55);
+
+  // Patient waiting arm gestures
+  loop
+    .to(refs.rightArm.current, { rotation: -10, duration: 0.55, svgOrigin: RIG_PIVOTS.rightShoulder }, 0)
+    .to(refs.rightArm.current, { rotation: -22, duration: 0.55, svgOrigin: RIG_PIVOTS.rightShoulder }, 0.55)
+    .to(refs.rightArm.current, { rotation: -12, duration: 0.6, svgOrigin: RIG_PIVOTS.rightShoulder }, 1.1)
+    .to(refs.rightArm.current, { rotation: -18, duration: 1.7, svgOrigin: RIG_PIVOTS.rightShoulder }, 1.7)
+    .to(refs.leftArm.current, { rotation: -3, duration: 1.7, svgOrigin: RIG_PIVOTS.leftShoulder }, 0)
+    .to(refs.leftArm.current, { rotation: -8, duration: 1.7, svgOrigin: RIG_PIVOTS.leftShoulder }, 1.7);
+
+  // Curious waiting leaf sway + gentle dash breath
+  loop
+    .to(refs.leaves.current, { rotation: 6, duration: 1.7, svgOrigin: RIG_PIVOTS.stemBase }, 0)
+    .to(refs.leaves.current, { rotation: -5, duration: 1.7, svgOrigin: RIG_PIVOTS.stemBase }, 1.7)
+    .to([refs.dash1.current, refs.dash2.current], { opacity: 0.9, duration: 0.85 }, 0)
+    .to([refs.dash1.current, refs.dash2.current], { opacity: 0.45, duration: 0.85 }, 0.85)
+    .to([refs.dash1.current, refs.dash2.current], { opacity: 0.9, duration: 0.85 }, 1.7)
+    .to([refs.dash1.current, refs.dash2.current], { opacity: 0.65, duration: 0.85 }, 2.55);
+
+  // Natural patient eye blinks
+  [1.25, 2.75].forEach((atTime) => {
+    loop
+      .to(refs.leftEye.current, { scaleY: 0.08, duration: 0.06, ease: 'power1.in', svgOrigin: RIG_PIVOTS.leftEye }, atTime)
+      .to(refs.rightEye.current, { scaleY: 0.08, duration: 0.06, ease: 'power1.in', svgOrigin: RIG_PIVOTS.rightEye }, atTime)
+      .to(refs.leftEye.current, { scaleY: 1.05, duration: 0.09, ease: 'power1.out', svgOrigin: RIG_PIVOTS.leftEye }, atTime + 0.06)
+      .to(refs.rightEye.current, { scaleY: 1.05, duration: 0.09, ease: 'power1.out', svgOrigin: RIG_PIVOTS.rightEye }, atTime + 0.06);
+  });
+
+  master.add(loop, 0.28);
+  return master;
+}
+
 const VARIANT_MODES = {
   home: (mood) => mood,
   recommendation: (mood) => (mood === 'idle' ? 'excited' : mood),
@@ -241,5 +318,6 @@ export function buildMascotTimeline(variant, mood, refs) {
   const effectiveMood = (VARIANT_MODES[variant] || VARIANT_MODES.home)(mood);
   if (effectiveMood === 'excited') return buildExcited(refs);
   if (effectiveMood === 'answering') return buildAnswering(refs);
+  if (effectiveMood === 'waiting') return buildWaiting(refs);
   return smoothToIdle(refs);
 }

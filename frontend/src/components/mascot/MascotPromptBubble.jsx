@@ -9,13 +9,14 @@ export default function MascotPromptBubble({
   onHoverStart,
   onHoverEnd,
   tailPosition = 'bottom-right', // 'bottom-right' | 'bottom' | 'right' | 'left'
+  compact = false,
   className = '',
 }) {
   const tailCls = styles[`tail-${tailPosition}`] || styles['tail-bottom-right'];
 
   return (
     <div
-      className={`${styles.wrap} ${tailCls} ${className}`.trim()}
+      className={`${styles.wrap} ${tailCls} ${compact ? styles.compact : ''} ${className}`.trim()}
       onMouseEnter={onHoverStart}
       onMouseLeave={onHoverEnd}
     >

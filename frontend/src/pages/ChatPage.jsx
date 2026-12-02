@@ -61,9 +61,10 @@ export default function ChatPage() {
   return (
     <div className={`container page-enter ${styles.page}`}>
       <PageHeader
+        compact
         backTo={hasResults ? ROUTES.results : ROUTES.home}
         backLabel={hasResults ? 'Back to results' : 'Back home'}
-        title={hasResults ? 'Ask about your plants' : 'Ask Plantify Assistant'}
+        title={hasResults ? 'Ask about your plants' : 'Ask Maali'}
         subtitle={names}
       />
 

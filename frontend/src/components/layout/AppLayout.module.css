@@ -26,31 +26,124 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 10px;
   color: var(--color-ink);
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.0625rem;
   text-decoration: none;
+  line-height: 1;
+}
+
+.brandEmblem {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  display: block;
+}
+
+.brandText {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.brandEmblem {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: block;
+}
+
+.brandText {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
 }
 
 .brand:hover {
   color: var(--color-ink);
 }
 
-.logo {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-sm);
-  display: grid;
-  place-items: center;
-  background: var(--color-primary);
-  color: #fff;
-  box-shadow: 0 6px 14px -6px rgba(99, 118, 38, 0.7);
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.24em;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.brandMain {
+  color: var(--color-ink);
+}
+
+.leafI {
+  position: relative;
+  display: inline-block;
+}
+
+.leafDot {
+  position: absolute;
+  left: 50%;
+  top: -0.14em;
+  width: 0.44em;
+  height: 0.44em;
+  transform: translateX(-34%) rotate(10deg);
+  pointer-events: none;
 }
 
 .brandCity {
   color: var(--color-primary);
+}
+
+.tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.tagText {
+  line-height: 1;
+}
+
+.tagPinLeft,
+.tagPinRight {
+  position: relative;
+  display: inline-block;
+  width: 18px;
+  height: 1.5px;
+  background: var(--color-primary);
+  flex: none;
+}
+
+.tagPinLeft::before,
+.tagPinRight::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  transform: translateY(-50%);
+}
+
+.tagPinLeft::before {
+  left: -1px;
+}
+
+.tagPinRight::after {
+  right: -1px;
 }
 
 .nav {
@@ -77,6 +170,7 @@
 .mainChat {
   display: flex;
   flex-direction: column;
+  padding-top: 25px;
   padding-bottom: 0;
 }
 
@@ -86,16 +180,36 @@
   padding: 0;
 }
 
+.mainLocation {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
 @media (max-width: 520px) {
-  .brandCity {
-    display: none;
+  .brandEmblem {
+    width: 44px;
+    height: 44px;
+  }
+
+  .wordmark {
+    font-size: 1.2rem;
+  }
+
+  .tagline {
+    font-size: 0.5625rem;
+  }
+
+  .tagPinLeft,
+  .tagPinRight {
+    width: 10px;
   }
 
   .navLink span {
     display: none;
   }
 
-  .main:not(.mainHome) {
+  .main:not(.mainHome):not(.mainChat) {
     padding-top: var(--space-6);
   }
 }

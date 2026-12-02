@@ -2,6 +2,18 @@
   margin-bottom: var(--space-8);
 }
 
+.compact {
+  margin-bottom: var(--space-4);
+}
+
+.compact .toolbar {
+  margin-bottom: var(--space-2);
+}
+
+.compact .back {
+  min-height: 28px;
+}
+
 .toolbar {
   display: flex;
   align-items: center;

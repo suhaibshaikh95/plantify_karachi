@@ -6,7 +6,8 @@ import StepProgress from '../components/ui/StepProgress';
 import Button from '../components/ui/Button';
 import Icon from '../components/ui/Icon';
 import Notice from '../components/ui/Notice';
-import Mascot from '../components/mascot/Mascot';
+import PlantMascot from '../components/mascot/PlantMascot';
+import MascotPromptBubble from '../components/MascotPromptBubble';
 import SiteSummary from '../features/results/SiteSummary';
 import FilterBar from '../features/results/FilterBar';
 import FeaturedPlantCard from '../features/results/FeaturedPlantCard';
@@ -30,14 +31,14 @@ export default function ResultsPage() {
   const [params, setParams] = useSearchParams();
   const { plan, setResult, load, reset } = usePlan();
   const buildRequest = useRecommendRequest();
-  const { saved, save, remove } = useSavedPlan();
+  const { saved } = useSavedPlan();
   const [status, setStatus] = useState(plan.result ? 'success' : 'idle');
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState([]);
   const [showMore, setShowMore] = useState(false);
   const [openPlant, setOpenPlant] = useState(null); // plant shown in the details panel
+  const [mood, setMood] = useState('idle');
   useEffect(() => setShowMore(false), [plan.result]);
-  const [toast, setToast] = useState(null);
   const requestedRef = useRef(false); // send /api/recommend once per visit, even in React StrictMode
 
   // Open a saved plan (header link: /results?saved=1)
@@ -86,25 +87,9 @@ export default function ResultsPage() {
   const featured = shownMatching.slice(0, FEATURED_N);
   const alsoGood = shownMatching.slice(FEATURED_N);
   const filterWords = RESULT_FILTERS.filter((f) => filters.includes(f.key)).map((f) => f.label.toLowerCase()).join(' + ');
-  const isSaved = !!(saved && plan.result && JSON.stringify(saved.plan?.result) === JSON.stringify(plan.result));
 
   function toggleFilter(key) {
     setFilters((f) => (f.includes(key) ? f.filter((k) => k !== key) : [...f, key]));
-  }
-
-  function toggleSave() {
-    if (isSaved) {
-      remove();
-      flash('Removed from this device');
-    } else {
-      flash(save(plan) ? 'Saved on this device' : 'Could not save: storage is blocked in this browser');
-    }
-  }
-
-  function flash(text) {
-    setToast(text);
-    window.clearTimeout(flash.t);
-    flash.t = window.setTimeout(() => setToast(null), 2600);
   }
 
   function startOver() {
@@ -112,19 +97,34 @@ export default function ResultsPage() {
     navigate(ROUTES.home);
   }
 
-  const saveButton = result && (
-    <button type="button" className={styles.saveBtn} onClick={toggleSave} aria-pressed={isSaved}>
-      <Icon name="bookmark" size={18} />
-      <span>{isSaved ? 'Saved' : 'Save'}</span>
-    </button>
-  );
+  function handleAskRecommended(e) {
+    e?.preventDefault?.();
+    navigate(ROUTES.chat);
+  }
 
   const actions = (
     <div className={styles.actions}>
       {recommendations.length > 0 && (
-        <Button to={ROUTES.chat} icon="chat" block>
-          Ask about a plant
-        </Button>
+        <div className={styles.maaliStage}>
+          <MascotPromptBubble
+            message="Ask me about your recommended plants!"
+            buttonLabel="Ask"
+            tailPosition="bottom-right"
+            onHoverStart={() => setMood('excited')}
+            onHoverEnd={() => setMood('idle')}
+            onAction={handleAskRecommended}
+            className={styles.maaliBubble}
+          />
+          <PlantMascot
+            variant="home"
+            mood={mood}
+            size={170}
+            interactive
+            onClick={handleAskRecommended}
+            label="Maali — click to ask about your recommended plants"
+            className={styles.maaliMascot}
+          />
+        </div>
       )}
       <Button variant="secondary" block onClick={startOver}>
         Start over
@@ -135,7 +135,7 @@ export default function ResultsPage() {
   return (
     <div className={`container page-enter`}>
       <StepProgress current={3} />
-      <PageHeader backTo={ROUTES.questions} backLabel="Edit answers" action={saveButton} />
+      <PageHeader backTo={ROUTES.questions} backLabel="Edit answers" />
 
       {status === 'loading' && <ResultsSkeleton />}
 
@@ -180,7 +180,6 @@ export default function ResultsPage() {
               <>
                 <div className={styles.listHead}>
                   <div className={styles.listTitleRow}>
-                    <Mascot pose="celebrate" size={56} entrance />
                     <div>
                       <p className={styles.eyebrow}>
                         <span className={styles.dot} aria-hidden="true" />
@@ -275,12 +274,6 @@ export default function ResultsPage() {
       )}
 
       <PlantDetails plant={openPlant} onClose={() => setOpenPlant(null)} />
-
-      {toast && (
-        <div className={styles.toast} role="status">
-          {toast}
-        </div>
-      )}
     </div>
   );
 }

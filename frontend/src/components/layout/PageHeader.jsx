@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import Icon from '../ui/Icon';
 import styles from './PageHeader.module.css';
 
-export default function PageHeader({ backTo, backLabel = 'Back', title, subtitle, action, children }) {
+export default function PageHeader({ backTo, backLabel = 'Back', title, subtitle, action, compact = false, children }) {
   return (
-    <div className={styles.header}>
+    <div className={`${styles.header} ${compact ? styles.compact : ''}`.trim()}>
       {(backTo || action) && (
         <div className={styles.toolbar}>
           {backTo ? (

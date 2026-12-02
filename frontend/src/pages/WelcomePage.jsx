@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../components/ui/Button';
+import KarachiWord from '../components/ui/KarachiWord';
 import PlantMascot from '../components/mascot/PlantMascot';
 import MascotPromptBubble from '../components/MascotPromptBubble';
 import { useSavedPlan } from '../hooks/useSavedPlan';
@@ -22,11 +23,6 @@ export default function WelcomePage() {
   }
 
   function handleAskBubble(e) {
-    e?.preventDefault?.();
-    navigate(ROUTES.chat);
-  }
-
-  function handleChatbot(e) {
     e?.preventDefault?.();
     navigate(ROUTES.chat);
   }
@@ -56,10 +52,7 @@ export default function WelcomePage() {
                 <br />
                 for a <span className={styles.highlight}>greener</span>
                 <span className={`${styles.highlight} ${styles.karachiLine}`}>
-                  <span className={styles.karachiUr} lang="ur" dir="rtl">
-                    کراچی
-                  </span>
-                  .
+                  <KarachiWord className={styles.karachiUr} />.
                 </span>
               </h1>
               <p className={styles.lead}>
@@ -77,19 +70,7 @@ export default function WelcomePage() {
                   onFocus={enterExcited}
                   onBlur={leaveMood}
                 >
-                  Get started
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  icon="chat"
-                  onMouseEnter={enterExcited}
-                  onMouseLeave={leaveMood}
-                  onFocus={enterExcited}
-                  onBlur={leaveMood}
-                  onClick={handleChatbot}
-                >
-                  Ask Chatbot
+                  Find My Plant
                 </Button>
                 {saved && (
                   <Button
@@ -111,7 +92,7 @@ export default function WelcomePage() {
             <aside className={styles.side}>
               <div className={styles.stage}>
                 <MascotPromptBubble
-                  message="Ask me a question about plantation!"
+                  message="Hi, Maali here! Ask me a question about plantation!"
                   buttonLabel="Ask"
                   tailPosition="bottom-right"
                   onHoverStart={enterExcited}

@@ -1,0 +1,48 @@
+/* Positioned in the left margin beside the header/step-bar area at 1.5in tall */
+.wrap {
+  position: fixed;
+  top: calc(var(--header-height) + 16px);
+  left: max(4px, calc((100vw - var(--container)) / 2 + var(--gutter) - 138px));
+  z-index: 20;
+  pointer-events: none;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+
+.wrap .bubble {
+  margin-bottom: -34px;
+  animation: waitingFade 3s ease-in-out infinite;
+}
+
+.mascot svg {
+  width: auto;
+  height: 1.5in;
+}
+
+@keyframes waitingFade {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(3px) scale(0.97);
+  }
+  22%,
+  72% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (min-width: 1240px) {
+  .wrap {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap .bubble {
+    animation: none;
+    opacity: 1;
+  }
+}
+

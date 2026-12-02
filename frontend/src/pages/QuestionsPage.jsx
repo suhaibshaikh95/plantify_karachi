@@ -6,7 +6,7 @@ import StepProgress from '../components/ui/StepProgress';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Notice from '../components/ui/Notice';
-import Mascot from '../components/mascot/Mascot';
+import WaitingSideMascot from '../components/mascot/WaitingSideMascot';
 import SaltSignsCard from '../features/questions/SaltSignsCard';
 import ChoiceQuestion from '../features/questions/ChoiceQuestion';
 import QuestionsSkeleton from '../features/questions/QuestionsSkeleton';
@@ -138,10 +138,11 @@ export default function QuestionsPage() {
 
   if (confirmData) {
     return (
-      <div className={`container page-enter ${styles.page}`}>
+      <>
+        <WaitingSideMascot label="Plantify mascot waiting for your site confirmation" />
+        <div className={`container page-enter ${styles.page}`}>
         <StepProgress current={2} />
         <PageHeader
-          backTo={ROUTES.location}
           title="Quick photo check"
           subtitle="Your photo and answers seem to disagree. This never removes plants — please confirm."
         />
@@ -167,31 +168,32 @@ export default function QuestionsPage() {
             Keep my answer
           </Button>
         </div>
-      </div>
+        </div>
+      </>
     );
   }
 
   if (photoChecking || checking) {
     return (
-      <div className={`container page-enter ${styles.page}`}>
-        <StepProgress current={2} />
-        <PageHeader backTo={ROUTES.location} title="About your site" subtitle="Quick site questions. Sea distance is checked automatically from GPS." />
-        <QuestionsSkeleton />
-      </div>
+      <>
+        <WaitingSideMascot label="Plantify mascot waiting while checking your photo" />
+        <div className={`container page-enter ${styles.page}`}>
+          <StepProgress current={2} />
+          <PageHeader title="About your site" subtitle="Quick site questions. Sea distance is checked automatically from GPS." />
+          <QuestionsSkeleton />
+        </div>
+      </>
     );
   }
 
-  const allAnswered = CHOICE_QUESTIONS.every((q) => !q.required || answers[q.key] !== undefined);
-  const mascotPose = missing.length > 0 ? 'think' : allAnswered ? 'point' : 'listen';
-
   return (
-    <div className={`container page-enter ${styles.page}`}>
+    <>
+      <WaitingSideMascot label="Plantify mascot waiting for your site answers" />
+      <div className={`container page-enter ${styles.page}`}>
       <StepProgress current={2} />
       <PageHeader
-        backTo={ROUTES.location}
         title="About your site"
         subtitle="Quick site questions. Sea distance is checked automatically from GPS."
-        action={<Mascot pose={mascotPose} size={64} toward="right" />}
       />
 
       <SaltSignsCard values={answers.salt_signs} onChange={handleSaltSign} />
@@ -232,6 +234,7 @@ export default function QuestionsPage() {
           {checking ? 'Checking photo…' : 'Get my plants'}
         </Button>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

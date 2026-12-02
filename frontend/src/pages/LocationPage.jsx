@@ -8,6 +8,7 @@ import Icon from '../components/ui/Icon';
 import PhotoPicker from '../features/location/PhotoPicker';
 import LocationMap from '../features/location/LocationMap';
 import AreaSelect from '../features/location/AreaSelect';
+import WaitingSideMascot from '../components/mascot/WaitingSideMascot';
 import { usePlan } from '../context/PlanContext';
 import { checkPhoto, getNearestSite } from '../services/plantifyApi';
 import { ROUTES } from '../constants/routes';
@@ -145,15 +146,48 @@ export default function LocationPage() {
   }
 
   return (
-    <div className={`page-enter ${styles.page}`}>
+    <>
+      <WaitingSideMascot label="Plantify mascot waiting for your plot details" />
+      <div className={`page-enter ${styles.page}`}>
       <div className="container">
         <StepProgress current={1} />
 
-        {/* Centered wide upload photo section */}
-        <section aria-label="Photo of the land" className={styles.uploadSection}>
-          <h1 className={styles.uploadTitle}>Your plot</h1>
-          <PhotoPicker photo={photo} onPhoto={handlePhoto} />
-        </section>
+        <h1 className={styles.uploadTitle}>Your plot</h1>
+
+        {/* Half-width photo upload on left + 3 vertical action controls on right, aligned inside the step bar */}
+        <div className={styles.topRow}>
+          <section aria-label="Photo of the land" className={styles.photoCol}>
+            <PhotoPicker photo={photo} onPhoto={handlePhoto} />
+          </section>
+
+          <div className={styles.controlsCol}>
+            <Button
+              variant="secondary"
+              icon="crosshair"
+              onClick={useCurrentLocation}
+              loading={busy === 'gps'}
+              block
+              className={styles.controlItem}
+            >
+              Use my current location
+            </Button>
+            <AreaSelect
+              selectedId={location?.source === 'list' ? location.site?.site_id : null}
+              onSelect={chooseArea}
+              className={styles.controlItem}
+            />
+            <Button
+              size="lg"
+              iconRight="arrowRight"
+              disabled={!location || busy === 'lookup'}
+              onClick={() => navigate(ROUTES.questions)}
+              block
+              className={styles.controlItem}
+            >
+              Continue
+            </Button>
+          </div>
+        </div>
       </div>
 
       {/* Full-width, borderless map inspired by the reference layout */}
@@ -180,39 +214,18 @@ export default function LocationPage() {
         </div>
       </section>
 
-      <div className="container">
-        {moving && <p className={styles.hint}>Tap the map or drag the pin to your plot.</p>}
+      {(moving || message) && (
+        <div className="container">
+          {moving && <p className={styles.hint}>Tap the map or drag the pin to your plot.</p>}
 
-        {/* Current location button + area dropdown in a single horizontal flex row */}
-        <div className={styles.controls}>
-          <Button
-            variant="secondary"
-            icon="crosshair"
-            onClick={useCurrentLocation}
-            loading={busy === 'gps'}
-            className={styles.locBtn}
-          >
-            Use my current location
-          </Button>
-          <AreaSelect
-            selectedId={location?.source === 'list' ? location.site?.site_id : null}
-            onSelect={chooseArea}
-            className={styles.areaSelect}
-          />
+          {message && (
+            <Notice tone={message.tone} className={styles.message}>
+              {message.text}
+            </Notice>
+          )}
         </div>
-
-        {message && (
-          <Notice tone={message.tone} className={styles.message}>
-            {message.text}
-          </Notice>
-        )}
-
-        <div className={styles.footer}>
-          <Button size="lg" iconRight="arrowRight" disabled={!location || busy === 'lookup'} onClick={() => navigate(ROUTES.questions)}>
-            Continue
-          </Button>
-        </div>
+      )}
       </div>
-    </div>
+    </>
   );
 }

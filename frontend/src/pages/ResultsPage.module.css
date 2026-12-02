@@ -29,6 +29,23 @@
   margin-top: var(--space-6);
 }
 
+.maaliStage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: var(--space-1);
+}
+
+.maaliBubble {
+  max-width: 100%;
+  margin-bottom: -38px;
+  margin-right: 16px;
+}
+
+.maaliMascot {
+  width: min(50vw, 170px);
+}
+
 .source {
   margin-top: var(--space-4);
   font-size: var(--text-xs);

@@ -36,6 +36,23 @@
   padding: 14px 22px;
 }
 
+.compact .bubble {
+  padding: 6px 12px;
+  border-radius: 13px;
+}
+
+.compact .message {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.compact .tailSvg {
+  width: 16px;
+  height: 10px;
+}
+
 .message {
   margin: 0;
   font-size: 0.96rem;
