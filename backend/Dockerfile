@@ -19,9 +19,14 @@ COPY src/ml/requirements.txt ./src/ml/requirements.txt
 RUN python3 -m venv /app/.venv \
   && /app/.venv/bin/pip install --no-cache-dir -r ./src/ml/requirements.txt
 
-# Copy backend source and assets
+# Pre-cache BGE-small embedding model inside the container with readable permissions
+ENV HF_HOME=/app/.cache/huggingface
+RUN /app/.venv/bin/python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-small-en-v1.5')"
+
+# Copy backend source and assets and ensure non-root container UID access
 COPY . .
+RUN chmod -R a+rX /app
 
-EXPOSE 8000
+ENV PORT=7860
+EXPOSE 7860
 CMD ["npm", "start"]
-

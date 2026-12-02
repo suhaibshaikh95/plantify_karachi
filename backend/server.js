@@ -35,6 +35,11 @@ app.use(express.json({ limit: '1mb' }));
 // Serve 85 local Creative Commons plant photos at /static/photos/:filename without stale browser caching
 app.use('/static/photos', express.static(paths.PHOTOS_DIR, { maxAge: 0, etag: false, lastModified: false }));
 
+// Root health check for container hosts (e.g. Hugging Face Spaces)
+app.get('/', (_req, res) => {
+  res.json({ status: 'ok', service: 'plantify-karachi-api' });
+});
+
 // Mount all REST API endpoints under /api with no-store cache headers
 app.use('/api', (_req, res, next) => {
   res.set({
