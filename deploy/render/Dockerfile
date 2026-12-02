@@ -1,6 +1,6 @@
 # Render Free (512 MB RAM) Dockerfile built with repository root (.) as build context.
 # Keeps backend/ and main untouched while replacing heavy PyTorch with ONNX FastEmbed.
-FROM node:20-bookworm-slim
+FROM node:22-bookworm-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
